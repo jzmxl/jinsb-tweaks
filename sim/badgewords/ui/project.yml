@@ -1,0 +1,19 @@
+name: Words
+options: { bundleIdPrefix: com.rig }
+targets:
+  Host:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [{ path: ../Badger.m }]
+    info: { path: build/Host.plist, properties: { CFBundleDisplayName: Badger, UILaunchScreen: {}, UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false } } }
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: com.rig.badger }
+  WordTests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [WordTests.swift]
+    dependencies: [{ target: Host }]
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: com.rig.tests, GENERATE_INFOPLIST_FILE: YES, SWIFT_VERSION: "5.0" }
+schemes:
+  Words: { build: { targets: { Host: all, WordTests: [test] } }, test: { targets: [WordTests] } }

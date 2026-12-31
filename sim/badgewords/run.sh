@@ -1,14 +1,15 @@
 #!/bin/bash
-. sim/rig.sh; exec 2>&1
+. sim/rig.sh; exec 2>&1; fail=0
 bash sim/apps/install.sh || exit 1
-sleep 5
-R='abel|adge|ccessory|^icon$|^setIcon|location'
-for c in SBIconView SBIconBadgeView SBIcon SBApplicationIcon SBFolderIcon SBIconLabelImageParametersBuilder SBIconLabelImageParameters SBIconSimpleLabelView SBIconLegibilityLabelView SBUILegibilityView SBHIconManager SBHIconLayerView SBIconImageView; do echo "=== $c"; js "rigMethods('$c','$R')"; done > $RIG/methods.txt
-echo "=== colour" >> $RIG/methods.txt; for c in UIImage UIColor CIContext SBHIconImageCache SBHIconLayerView ISIcon IFImage; do js "rigMethods('$c','verage|ominant|egionColor|pixel|toBitmap|imageForIcon|cacheImage|imageWithInfo|olorAt')"; done >> $RIG/methods.txt
-for c in SBIconLabelImageParametersBuilder SBIcon SBIconImageView; do echo "=== all $c"; js "rigMethods('$c','')"; done >> $RIG/methods.txt
-js "const V=views('SBIconView'); V.length+' icon views: '+V.map(v=>v.location()+' '+v.icon()).join('\n')"
-js "const im=cls('SBIconController').sharedInstance().iconManager().iconModel(); const a=im.leafIconForIdentifier_('com.apple.mobilecal')||views('SBIconView')[0].icon(); a.setOverrideBadgeNumberOrString_(3); 'badge '+a.badgeValue()+' '+a.badgeNumberOrString()"
-sleep 2; shot 01-badge
-js "const v=views('SBIconView').find(v=>v.icon().badgeValue()>0); v?rigTree(v)+'\n'+v.currentAccessoryType()+' '+v.labelView()+' '+v.labelView().imageParameters():'no badge view'"
-js "const v=views('SBIconView')[0]; v._labelImageParameters()+''"
-exit 0
+command -v xcodegen >/dev/null || brew install -q xcodegen >/dev/null
+(cd sim/badgewords/ui && xcodegen generate -q)
+xcrun simctl spawn $UDID launchctl unsetenv DYLD_INSERT_LIBRARIES
+xcodebuild test -project sim/badgewords/ui/Words.xcodeproj -scheme Words -destination "id=$UDID" -derivedDataPath /tmp/dd -parallel-testing-enabled NO > $RIG/xcodebuild.txt 2>&1 || fail=1
+cat $RIG/ui.txt 2>/dev/null || tail -40 $RIG/xcodebuild.txt
+grep -E "error:" $RIG/xcodebuild.txt | head -30; tail -c 60000 $RIG/xcodebuild.txt > $RIG/x && mv $RIG/x $RIG/xcodebuild.txt
+echo "--- dark mode, then a respring without the tweak"
+xcrun simctl ui $UDID appearance dark; sleep 3; shot 50-dark; xcrun simctl ui $UDID appearance light
+xcrun simctl spawn $UDID launchctl setenv DYLD_INSERT_LIBRARIES $RIG/shim.dylib; sb_restart || fail=1; shot 51-after-respring
+echo "=== views"; js "rigStart()"; js "const v=views('SBIconView').find(v=>v.icon()&&v.icon().badgeValue()>0&&v.labelView()); v?rigTree(v):'none'"
+for c in PLKLegibilityView SBIconPLKLegibilityView; do js "rigMethods('$c','')"; done > $RIG/methods.txt
+exit $fail
