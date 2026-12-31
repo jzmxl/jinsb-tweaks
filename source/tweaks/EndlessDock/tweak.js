@@ -1,11 +1,12 @@
 // EndlessDock - a dock that holds as many icons as you like and scrolls sideways.
 //
-// The iPhone dock is SBDockView > SBDockIconListView, and four is written down twice: in the list model's grid size
-// and in the list layout's column count. The model gets a wider grid. The icon list is put into a scroll view and
-// made one icon pitch wider per extra icon, so SpringBoard itself lays the icons out, with the stock spacing.
+// The iPhone dock (looked at on iOS 26.5 and 27.0) is SBDockView > glass > SBDockIconListView, and four is written down
+// twice: in the list model's grid size and in the list layout's column count. The model gets a wider grid. The icon
+// list is put into a scroll view and made one icon pitch wider per extra icon, so SpringBoard itself lays the icons
+// out, with the stock spacing.
 //
-// The scroll view's content uses the dock's own coordinates (contentInset takes the difference), so the frame that
-// SBDockView gives its list is right as it is, also when this app is gone.
+// The scroll view fills the glass and its content has the same coordinates, so the frame that SBDockView gives its
+// list is right as it is, also when this app is gone.
 const ROOM = 60;                 // icons the dock accepts
 const TAG = 741001;              // marks our scroll view, also one that an earlier run left behind
 const stock = {};                // layout configuration -> its own column count
@@ -37,16 +38,15 @@ function relayout(list) {
   list.layoutIconsNow();
 }
 
-function makeScroller(dock, list) {
-  const scroller = cls("BSUIScrollView").alloc().initWithFrame_([0, 0, 10, 10]);
+function makeScroller(host, list) {
+  const scroller = cls("BSUIScrollView").alloc().initWithFrame_(host.bounds());
   scroller.setTag_(TAG);
   scroller.setShowsHorizontalScrollIndicator_(false);
   scroller.setShowsVerticalScrollIndicator_(false);
-  scroller.setContentInsetAdjustmentBehavior_(2);         // never: the insets are ours
+  scroller.setContentInsetAdjustmentBehavior_(2);         // never
   scroller.setScrollsToTop_(false);
-  scroller.setDirectionalLockEnabled_(true);
   scroller.setClipsToBounds_(true);
-  dock.insertSubview_aboveSubview_(scroller, list);
+  host.insertSubview_aboveSubview_(scroller, list);
   scroller.addSubview_(list);
   log("scroll view added");
   return scroller;
@@ -75,16 +75,11 @@ function apply(dock) {
     const pitch = (frame[2] - insets[1] - insets[3] - icon) / (shown - 1);
     if (!(pitch > 0)) { log("no room for", shown, "icons in", frame); return; }
 
-    const scroller = scrollerOf(dock) || makeScroller(dock, list);
-    const plate = dock.backgroundView() ? dock.backgroundView().frame() : dock.bounds();
-    if (!same(scroller.frame(), plate)) {
-      scroller.setFrame_(plate);
-      scroller.setContentInset_([-plate[1], -plate[0], 0, 0]);
-      const round = dock.backgroundView() ? dock.backgroundView()._continuousCornerRadius() : 0;
-      scroller._setContinuousCornerRadius_(round);
-    }
+    const scroller = scrollerOf(dock) || makeScroller(list.superview(), list);
+    const plate = scroller.superview().bounds();
+    if (!same(scroller.frame(), plate)) scroller.setFrame_(plate);
     const extra = (columns - shown) * pitch;
-    const size = [plate[0] + plate[2] + extra, plate[1] + plate[3]];
+    const size = [plate[2] + extra, plate[3]];
     if (!same(scroller.contentSize(), size)) scroller.setContentSize_(size);
 
     const bounce = !!pref("bounce");
@@ -102,10 +97,10 @@ function apply(dock) {
 
     // an icon was taken out while the dock was at its right end
     const at = scroller.contentOffset();
-    const x = Math.max(plate[0], Math.min(plate[0] + extra, at[0]));
-    if (!scroller.isTracking() && !scroller.isDecelerating() && (!near(at[0], x) || !near(at[1], plate[1])))
-      scroller.setContentOffset_([x, plate[1]]);
-    state = { left: plate[0], top: plate[1], extra, pitch, shown };
+    const x = Math.max(0, Math.min(extra, at[0]));
+    if (!scroller.isTracking() && !scroller.isDecelerating() && (!near(at[0], x) || !near(at[1], 0)))
+      scroller.setContentOffset_([x, 0]);
+    state = { extra, pitch, shown };
   } finally { applying = false; }
 }
 let state = null;
@@ -116,7 +111,7 @@ function restore(dock, list) {
   if (!scroller) return;
   const { config, columns } = configOf(list);
   config.setNumberOfPortraitColumns_(columns);
-  dock.insertSubview_aboveSubview_(list, scroller);
+  scroller.superview().insertSubview_aboveSubview_(list, scroller);
   scroller.removeFromSuperview();
   list.setFrame_(dock.dockListViewFrame());
   relayout(list);
@@ -134,17 +129,20 @@ hook("SBDockIconListView", "setIconsNeedLayout", (self, orig) => {
   orig();
   if (applying) return;
   const scroller = self.superview();
-  if (scroller && scroller.tag() === TAG) apply(scroller.superview());
+  if (!scroller || scroller.tag() !== TAG) return;
+  let v = scroller.superview();
+  while (v && !v.respondsToSelector_("dockListView")) v = v.superview();
+  if (v) apply(v);
 });
 
 // Where a swipe comes to rest.
 function settle(scroller) {
   if (!on || !state || scroller.tag() !== TAG || pref("scroll") === "Free") return;
   const step = pref("scroll") === "Full pages" ? state.pitch * state.shown : state.pitch;
-  const from = scroller.contentOffset()[0] - state.left;
+  const from = scroller.contentOffset()[0];
   if (from <= 0 || from >= state.extra) return;           // at an end, or bouncing back to it
   const to = Math.min(state.extra, Math.round(from / step) * step);
-  if (!near(from, to)) scroller.setContentOffset_animated_([state.left + to, state.top], true);
+  if (!near(from, to)) scroller.setContentOffset_animated_([to, 0], true);
 }
 hook("BSUIScrollView", "_scrollViewDidEndDecelerating", (self, orig) => { orig(); settle(self); });
 hook("BSUIScrollView", "_scrollViewDidEndDraggingWithDeceleration:", (self, orig, more) => { orig(more); if (!more) settle(self); });

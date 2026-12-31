@@ -1,0 +1,91 @@
+import XCTest
+
+/// A finger on the simulator's real Home Screen. What SpringBoard thinks is asked through the stand-in (sim/shim.m).
+final class DockTests: XCTestCase {
+    let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    let rig = URL(fileURLWithPath: "/tmp/sbrig")
+
+    func say(_ s: String) { let u = rig.appendingPathComponent("ui.txt"); let d = (s + "\n").data(using: .utf8)!
+        if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(d); try? h.close() } else { try? d.write(to: u) } }
+    func check(_ name: String, _ ok: Bool, _ detail: String = "") { say((ok ? "ok    " : "FAIL  ") + name + (detail.isEmpty ? "" : "   [" + detail + "]")); XCTAssert(ok, name + " " + detail) }
+    @discardableResult func js(_ code: String) -> String {
+        let out = rig.appendingPathComponent("out.txt"), tmp = rig.appendingPathComponent("cmd.tmp"), cmd = rig.appendingPathComponent("cmd.js")
+        try? FileManager.default.removeItem(at: out); try? FileManager.default.removeItem(at: cmd)
+        try! ("{" + code + "}").write(to: tmp, atomically: false, encoding: .utf8); try! FileManager.default.moveItem(at: tmp, to: cmd)
+        for _ in 0..<150 { if let s = try? String(contentsOf: out, encoding: .utf8) { return s }; usleep(100_000) }
+        return "NO ANSWER"
+    }
+    func num(_ code: String) -> Double { Double(js(code)) ?? .nan }
+    func shot(_ n: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: rig.appendingPathComponent("shots/\(n).png")) }
+    func home() { XCUIDevice.shared.press(.home); sleep(2) }
+    func at(_ x: Double, _ y: Double) -> XCUICoordinate { sb.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)) }
+
+    let L = "const L=views('SBDockIconListView')[0], S=L.superview();"
+    var count: Double { num(L + "L.model().numberOfIcons()") }
+    var offset: Double { num(L + "S.contentOffset()[0]") }
+    var order: [String] { js(L + "L.model().icons().map(i=>i.uniqueIdentifier()).join(',')").components(separatedBy: ",") }
+    var pitch: Double { num(L + "const a=L.centerForIconAtIndex_(0)[0], b=L.centerForIconAtIndex_(1)[0]; b-a") }
+    /// where the nth dock icon is on the screen now
+    func spot(_ i: Int) -> CGPoint { let p = js(L + "L.convertPoint_toView_(L.centerForIconAtIndex_(\(i)), null).join(',')").components(separatedBy: ",").compactMap(Double.init); return p.count == 2 ? CGPoint(x: p[0], y: p[1]) : .zero }
+    func swipe(_ dx: Double, _ v: XCUIGestureVelocity = .default) { let y = spot(0).y; let x = dx < 0 ? 380.0 : 60.0; at(x, y).press(forDuration: 0.02, thenDragTo: at(x + dx, y), withVelocity: v, thenHoldForDuration: 0); sleep(2) }
+    func moveIn(_ ids: [Int]) -> String { js("""
+        const im = cls('SBIconController').sharedInstance().iconManager().iconModel(), root = im.rootFolder(), dock = views('SBDockIconListView')[0].model(); let r = [];
+        for (const n of \(ids)) { const icon = im.leafIconForIdentifier_('com.rig.app' + String(n).padStart(2, '0')); if (!icon) { r.push(n + ' missing'); continue; }
+          for (const l of root.lists()) if (l.directlyContainsIcon_(icon)) l.removeIcon_(icon); dock.addIcon_(icon); }
+        r.join(' ') + ' now ' + dock.numberOfIcons()
+        """) }
+    func snapped() -> (Bool, String) { let o = offset, p = pitch, k = o / p; return (abs(k - k.rounded()) < 0.02, String(format: "offset %.1f = %.2f icons", o, k)) }
+
+    func test1_Dock() {
+        continueAfterFailure = true
+        home(); shot("10-before")
+        let c0 = js("const L=views('SBDockIconListView')[0]; [0,1].map(i=>L.convertPoint_toView_(L.centerForIconAtIndex_(i), null).join(',')).join(' ')")
+        say("start: " + js("rigStart()")); sleep(1)
+        let c1 = js(L + "[0,1].map(i=>L.convertPoint_toView_(L.centerForIconAtIndex_(i), null).join(',')).join(' ')")
+        check("icons stay exactly where they were", c0 == c1, c0 + " -> " + c1); shot("11-tweak-on")
+        say("corners: " + js(L + "const H=S.superview(); [H._continuousCornerRadius(), H.layer().cornerRadius(), H.layer().maskedCorners(), H.respondsToSelector_('cornerConfiguration') ? H.cornerConfiguration() : 'none', S.gestureRecognizers()].map(String).join(' | ')"))
+
+        // drag apps in by hand: past four
+        for (i, name) in ["Photos", "Maps", "Wallet", "Settings"].enumerated() {
+            let icon = sb.icons[name].firstMatch; let p = spot(0); guard icon.exists else { say("no icon " + name); continue }
+            icon.press(forDuration: 1.3, thenDragTo: at(220, p.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2)
+            check("drag \(name) into the dock", count == Double(3 + i), "now \(count): \(order.joined(separator: " "))"); if i == 2 { shot("12-five-by-hand") }
+        }
+        shot("13-edit-mode"); home(); home(); shot("14-six")
+
+        say("filling: " + moveIn(Array(1...14))); sleep(2); shot("20-twenty")
+        check("the dock holds 20 apps", count >= 19, "\(count)")
+        var at0 = offset; swipe(-250); var s = snapped(); check("swipe left scrolls", offset > at0 + 50, "\(at0) -> \(offset)"); check("it stops on an icon", s.0, s.1); shot("21-swiped")
+        swipe(120, .slow); s = snapped(); check("slow swipe right stops on an icon", s.0, s.1)
+        for _ in 0..<12 { swipe(-300, .fast) }
+        let end = num(L + "S.contentSize()[0]-S.bounds()[2]"); check("the last app can be reached", abs(offset - end) < 1, "\(offset) of \(end)"); shot("22-end")
+        let last = order.last ?? ""; let lp = spot(Int(count) - 1); at(lp.x, lp.y).tap(); sleep(3)
+        check("tapping the last app opens it", XCUIApplication(bundleIdentifier: last).state == .runningForeground, last); shot("23-app-open")
+        home(); check("the dock stays where it was", abs(offset - end) < 1, "\(offset)"); shot("24-back-home")
+
+        // rearranging at the far end
+        var before = order; let n = before.count, a = spot(n - 1), b = spot(n - 4)
+        at(a.x, a.y).press(forDuration: 1.3, thenDragTo: at(b.x - 20, b.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("25-reordered")
+        check("rearranging inside the scrolled dock", order.count == n && order != before && Set(order) == Set(before), order.suffix(5).joined(separator: " ")); home(); home()
+        before = order; let o = spot(before.count - 2); at(o.x, o.y).press(forDuration: 1.3, thenDragTo: at(220, 480), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("26-dragged-out")
+        check("dragging an app out", order.count == before.count - 1, "\(before.count) -> \(order.count)"); home(); home()
+        let e2 = num(L + "S.contentSize()[0]-S.bounds()[2]"); check("no empty space at the end afterwards", offset <= e2 + 1, "\(offset) of \(e2)")
+
+        js("rigPref('scroll','Full pages')"); for _ in 0..<12 { swipe(300, .fast) }; at0 = offset; check("back at the first app", abs(at0) < 1, "\(at0)")
+        swipe(-250); let pg = offset / (pitch * 4); check("full pages stops on a page", abs(pg - pg.rounded()) < 0.02 && pg > 0.5, String(format: "page %.2f", pg)); shot("27-page")
+        js("rigPref('scroll','Free')"); swipe(-130, .slow); say(String(format: "free scrolling stops at %.2f icons", offset / pitch))
+        js("rigPref('scroll','Snap to icon')")
+
+        for k in [5, 3, 6, 4] { js("rigPref('shown',\(k))"); sleep(1); shot("30-shown-\(k)"); say("shown \(k): pitch \(pitch)") }
+
+        sb.swipeLeft(); sleep(2); shot("31-other-page"); check("Home Screen pages still turn", count > 0); home()
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); sleep(2); home(); at(220, 900).press(forDuration: 0.05, thenDragTo: at(220, 200)); sleep(2); shot("32-after-lock")
+        check("still there after locking", js(L + "S.tag()") == "741001")
+        say("time spent in hooks: " + js("rigStats()"))
+
+        let c = count; js("rigSwitch(false)"); sleep(1); shot("40-off"); check("switched off, no app lost", count == c, "\(count)")
+        js("rigSwitch(true)"); sleep(1); shot("41-on-again"); swipe(-250); check("on again, it scrolls", offset > 50, "\(offset)")
+        js("rigDie()"); sleep(1); shot("42-jinsb-closed"); swipe(-250); shot("43-jinsb-closed-swipe"); say("after jinsb is closed: " + js(L + "[L.frame(), S.contentOffset(), L.layout().layoutConfiguration().numberOfPortraitColumns()].map(String).join(' | ')"))
+        say("log errors: " + ((try? String(contentsOf: rig.appendingPathComponent("log.txt"), encoding: .utf8))?.components(separatedBy: "\n").filter { $0.contains("ERROR") || $0.contains("CRASH") }.prefix(12).joined(separator: "\n") ?? "none"))
+    }
+}

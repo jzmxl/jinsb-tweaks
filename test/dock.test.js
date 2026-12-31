@@ -4,7 +4,7 @@ const fs = require("fs"), vm = require("vm"), path = require("path"), assert = r
 const H = process.env.HEADERS;
 const CHAIN = { SBDockView: ["SBDockView","UIView"], SBDockIconListView: ["SBDockIconListView","SBIconListView","UIView"], BSUIScrollView: ["BSUIScrollView","UIScrollView","UIView"],
   SBIconListModel: ["SBIconListModel"], SBIconListGridLayoutConfiguration: ["SBIconListGridLayoutConfiguration"], SBIconListFlowLayout: ["SBIconListFlowLayout","SBIconListGridLayout"], UIView: ["UIView"] };
-const NSOBJECT = new Set(["hash","alloc","initWithFrame:","isTracking","isDecelerating"]);
+const NSOBJECT = new Set(["respondsToSelector:","hash","alloc","initWithFrame:","isTracking","isDecelerating"]);
 const sels = {};
 function has(cls, sel) {
   if (NSOBJECT.has(sel)) return true;
@@ -15,10 +15,10 @@ function has(cls, sel) {
     sels[c].add(out.includes(":") ? (out.match(/[A-Za-z_]\w*:/g) || []).join("") : out.replace(";", "").trim()); } }
     return sels[c].has(sel); });
 }
-function world({ icons, prefs, dock = [0, 860, 440, 96], plate = [14, 0, 412, 82], inset = 23, icon = 64 }) {
+function world({ icons, prefs, dock = [0, 821.667, 440, 134.333], plate = [17, 0, 406, 117.333], inset = 41.667, icon = 68 }) {
   let id = 1; const logs = [], hooks = {}, sw = [], pf = [], gone = [], sent = {};
   class V { constructor(c, f) { this.c = c; this.id = id++; this.f = f; this.subs = []; this.sup = null; this.t = 0; }
-    hash() { return this.id; } frame() { return [...this.f]; } setFrame_(f) { this.f = [...f]; } bounds() { return [0, 0, this.f[2], this.f[3]]; }
+    respondsToSelector_(s) { return has(this.c, s); } hash() { return this.id; } frame() { return [...this.f]; } setFrame_(f) { this.f = [...f]; } bounds() { return [0, 0, this.f[2], this.f[3]]; }
     tag() { return this.t; } setTag_(t) { this.t = t; } superview() { return this.sup && wrap(this.sup); }
     viewWithTag_(t) { const go = v => v.t === t ? v : v.subs.map(go).find(Boolean); const r = go(this); return r ? wrap(r) : null; }
     removeFromSuperview() { if (this.sup) this.sup.subs = this.sup.subs.filter(x => x !== this); this.sup = null; }
@@ -34,12 +34,12 @@ function world({ icons, prefs, dock = [0, 860, 440, 96], plate = [14, 0, 412, 82
   const config = { c: "SBIconListGridLayoutConfiguration", id: 900, n: 4, hash() { return 900; }, numberOfPortraitColumns() { return this.n; }, setNumberOfPortraitColumns_(n) { this.n = n; }, portraitLayoutInsets() { return [0, inset, 0, inset]; } };
   const layout = { c: "SBIconListFlowLayout", layoutConfiguration() { return wrap(config); } };
   const model = { c: "SBIconListModel", g: [4, 1], k: icons, gridSize() { return [...this.g]; }, setGridSize_(g) { this.g = [...g]; }, numberOfIcons() { return this.k; } };
-  const stockFrame = [plate[0], plate[1], plate[2], plate[3]];
+  const stockFrame = [-17, 0, 440, 117.333];
   const list = new V("SBDockIconListView", stockFrame); const back = new V("UIView", plate); const dv = new V("SBDockView", dock);
   Object.assign(list, { isVertical: () => false, model: () => wrap(model), layout: () => wrap(layout), iconImageSize: () => [icon, icon], layoutIconsNow() { this.at = place(); }, setIconsNeedLayout() { } });
   Object.assign(dv, { dockListView: () => wrap(list), dockListViewFrame: () => [...stockFrame], backgroundView: () => wrap(back), layoutSubviews() { list.f = [...stockFrame]; } });
   function place() { const space = (list.f[2] - 2 * inset - config.n * icon) / (config.n - 1); return Array.from({ length: model.k }, (_, i) => i < config.n ? inset + i * (icon + space) : null); }
-  dv.subs = [back, list]; back.sup = list.sup = dv; list.at = place();
+  dv.subs = [back]; back.subs = [list]; back.sup = dv; list.sup = back; list.at = place();
   const cache = new Map();
   function call(o, sel, args) { const js = sel.replace(/:/g, "_"); const run = (...a) => o[js](...(a.length ? a : args)); const h = hooks[o.c + " " + sel]; return h ? h(wrap(o), run, ...args) : run(); }
   function wrap(o) { if (!o) return null; if (cache.has(o)) return new Proxy({}, cache.get(o)); const hd = { get(_, k) { if (k === "__raw") return o; if (k === Symbol.toPrimitive || k === "toString") return () => "<" + o.c + ">"; if (typeof k !== "string") return undefined;
