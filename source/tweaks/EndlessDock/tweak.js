@@ -9,11 +9,11 @@
 // list is right as it is, also when this app is gone.
 const ROOM = 60;                 // icons the dock accepts
 const TAG = 741001;              // marks our scroll view, also one that an earlier run left behind
+const KEY = "com.jzmxl.endlessdock.icons";      // SpringBoard's settings: what was in the dock
 const stock = {};                // layout configuration -> its own column count
-let on = true;
-let applying = false;
+let on = true, applying = false, waiting = false;
+let state = null;                // what apply() set last: { count, extra, pitch, shown }
 
-const shownNow = () => Math.max(3, Math.min(6, Math.round(Number(pref("shown")) || 4)));
 const near = (a, b) => Math.abs(a - b) < 0.5;
 const same = (a, b) => a.every((v, i) => near(v, b[i]));
 
@@ -46,13 +46,14 @@ function makeScroller(host, list) {
   scroller.setContentInsetAdjustmentBehavior_(2);         // never
   scroller.setScrollsToTop_(false);
   scroller.setClipsToBounds_(true);
+  scroller._setContinuousCornerRadius_(host._continuousCornerRadius());
   host.insertSubview_aboveSubview_(scroller, list);
   scroller.addSubview_(list);
   log("scroll view added");
   return scroller;
 }
 
-// What the dock should look like now. Everything is compared first: nothing is sent when nothing changes.
+// What the dock should look like now. Everything is compared first: nothing is laid out when nothing changes.
 function apply(dock) {
   if (applying) return;
   applying = true;
@@ -65,45 +66,51 @@ function apply(dock) {
     const grid = model.gridSize();
     if (grid[0] < ROOM && grid[1] === 1) model.setGridSize_([ROOM, 1]);
 
-    const { config } = configOf(list);
-    const shown = shownNow();
-    const count = model.numberOfIcons();
-    const columns = Math.max(count, shown);
+    const { config, columns: normal } = configOf(list);
+    const scroller = scrollerOf(dock) || makeScroller(list.superview(), list);
+    const plate = scroller.superview().bounds();
     const frame = dock.dockListViewFrame();               // where the stock dock has its list
     const insets = config.portraitLayoutInsets();
     const icon = list.iconImageSize()[0];
-    const pitch = (frame[2] - insets[1] - insets[3] - icon) / (shown - 1);
-    if (!(pitch > 0)) { log("no room for", shown, "icons in", frame); return; }
+    const most = Math.max(normal, Math.floor(plate[2] / (icon + 4)));
+    const shown = Math.max(3, Math.min(most, Math.round(Number(pref("shown")) || normal)));
+    const count = model.numberOfIcons();
+    const columns = Math.max(count, shown);
 
-    const scroller = scrollerOf(dock) || makeScroller(list.superview(), list);
-    const plate = scroller.superview().bounds();
-    if (!same(scroller.frame(), plate)) scroller.setFrame_(plate);
+    // The stock number of icons keeps the stock places. Any other number shares the glass evenly, so that no
+    // neighbour looks in from the side.
+    let pitch = (frame[2] - insets[1] - insets[3] - icon) / (normal - 1), left = frame[0];
+    if (shown !== normal) { pitch = plate[2] / shown; left = (pitch - icon) / 2 - insets[1]; }
     const extra = (columns - shown) * pitch;
+    const wide = [left, frame[1], insets[1] + insets[3] + icon + (columns - 1) * pitch, frame[3]];
+
+    if (!same(scroller.frame(), plate)) scroller.setFrame_(plate);
     const size = [plate[2] + extra, plate[3]];
     if (!same(scroller.contentSize(), size)) scroller.setContentSize_(size);
-
-    const bounce = !!pref("bounce");
-    scroller.setAlwaysBounceHorizontal_(false);
-    scroller.setBounces_(bounce);
+    scroller.setBounces_(!!pref("bounce"));
     scroller.setScrollEnabled_(extra > 0);
     scroller.setDecelerationRate_(pref("scroll") === "Free" ? 0.998 : 0.99);
 
-    const wide = [frame[0], frame[1], frame[2] + extra, frame[3]];
     const columnsChanged = config.numberOfPortraitColumns() !== columns;
     if (columnsChanged) config.setNumberOfPortraitColumns_(columns);
     const frameChanged = !same(list.frame(), wide);
     if (frameChanged) list.setFrame_(wide);
     if (columnsChanged || frameChanged) relayout(list);
 
-    // an icon was taken out while the dock was at its right end
+    // An icon was taken out while the dock was at its right end, or the icons moved closer together.
     const at = scroller.contentOffset();
-    const x = Math.max(0, Math.min(extra, at[0]));
-    if (!scroller.isTracking() && !scroller.isDecelerating() && (!near(at[0], x) || !near(at[1], 0)))
-      scroller.setContentOffset_([x, 0]);
-    state = { extra, pitch, shown };
-  } finally { applying = false; }
+    let x = at[0];
+    if (state && !near(state.pitch, pitch)) x = Math.round(x / state.pitch) * pitch;
+    x = Math.max(0, Math.min(extra, x));
+    if (!near(at[0], x) || !near(at[1], 0)) {
+      if (scroller.isTracking() || scroller.isDecelerating()) after(1, () => apply(dock));
+      else scroller.setContentOffset_([x, 0]);
+    }
+    state = { count, extra, pitch, shown };
+    remember(list);
+  } catch (e) { log("dock:", String(e)); }
+  finally { applying = false; }
 }
-let state = null;
 
 // The stock dock again. The model keeps its room: taking it away would make SpringBoard throw icons out of the dock.
 function restore(dock, list) {
@@ -119,17 +126,61 @@ function restore(dock, list) {
   log("stock dock restored");
 }
 
+// ---- after a respring ----
+// SpringBoard starts without this tweak, keeps the first four icons of the dock and moves the others to the Home
+// Screen. So the dock's icons are written down, and put back when the dock looks exactly like that.
+const defaults = () => cls("NSUserDefaults").standardUserDefaults();
+const idsOf = model => model.icons().map(i => String(i.uniqueIdentifier()));
+
+function remember(list) {
+  if (waiting) return;
+  waiting = true;
+  after(3, () => {
+    waiting = false;
+    if (!on) return;
+    if (list.isEditing()) { remember(list); return; }
+    const ids = idsOf(list.model());
+    if (ids.join() !== (defaults().arrayForKey_(KEY) || []).join()) defaults().setObject_forKey_(ids, KEY);
+  });
+}
+
+function putBack(dock) {
+  const list = dock.dockListView();
+  if (!list) return;
+  const model = list.model(), saved = defaults().arrayForKey_(KEY) || [], now = idsOf(model);
+  const { columns: normal } = configOf(list);
+  if (now.length !== normal || saved.length <= normal || !now.every((id, i) => id === saved[i])) return;
+  const icons = cls("SBIconController").sharedInstance().iconManager().iconModel(), pages = icons.rootFolder().lists();
+  let back = 0;
+  applying = true;
+  try {
+    model.setGridSize_([ROOM, 1]);
+    for (const id of saved.slice(normal)) {
+      if (id.startsWith("folder:")) continue;             // stays where SpringBoard put it
+      const icon = icons.leafIconForIdentifier_(id);
+      if (!icon) continue;                                // deleted in the meantime
+      const page = pages.find(p => p.directlyContainsIcon_(icon));
+      if (!page) continue;
+      page.removeIcon_(icon);
+      model.addIcon_(icon);
+      back++;
+    }
+  } finally { applying = false; }
+  log("put back after a respring:", back, "of", saved.length - normal);
+}
+
 function applyAll() { for (const dock of views("SBDockView")) apply(dock); }
 
 // SpringBoard lays its dock out (start, rotation, another wallpaper ...) and gives the list its stock frame.
 hook("SBDockView", "layoutSubviews", (self, orig) => { orig(); apply(self); });
 
-// An icon came or went. The list view of the dock is asked for a layout then.
+// An icon came, went or moved. The list view of the dock is asked for a layout then.
 hook("SBDockIconListView", "setIconsNeedLayout", (self, orig) => {
   orig();
   if (applying) return;
   const scroller = self.superview();
   if (!scroller || scroller.tag() !== TAG) return;
+  if (state && self.model().numberOfIcons() === state.count) { remember(self); return; }
   let v = scroller.superview();
   while (v && !v.respondsToSelector_("dockListView")) v = v.superview();
   if (v) apply(v);
@@ -147,6 +198,7 @@ function settle(scroller) {
 hook("BSUIScrollView", "_scrollViewDidEndDecelerating", (self, orig) => { orig(); settle(self); });
 hook("BSUIScrollView", "_scrollViewDidEndDraggingWithDeceleration:", (self, orig, more) => { orig(more); if (!more) settle(self); });
 
+for (const dock of views("SBDockView")) { try { putBack(dock); } catch (e) { log("put back:", String(e)); } }
 applyAll();
 onPrefs(applyAll);
 onSwitch(now => { on = now; applyAll(); });

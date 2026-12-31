@@ -1,15 +1,15 @@
 {
   "id": "com.jzmxl.endlessdock",
   "name": "EndlessDock",
-  "version": "0.1",
+  "version": "0.2",
   "author": "jzmxl",
   "section": "Dock",
   "description": "Put as many apps in the dock as you like and swipe left or right through them.",
   "only": "bar",
   "prefs": [
-    { "key": "shown", "title": "Icons shown at once", "kind": "slider", "default": 4, "min": 3, "max": 6, "step": 1 },
+    { "key": "shown", "title": "Icons shown at once", "kind": "slider", "default": 4, "min": 3, "max": 5, "step": 1 },
     { "key": "scroll", "title": "Scrolling", "kind": "choice", "default": "Snap to icon", "options": ["Free", "Snap to icon", "Full pages"] },
     { "key": "bounce", "title": "Bounce at the ends", "kind": "switch", "default": true },
-    { "kind": "note", "title": "Drag apps into the dock as usual. Take the extra apps out before you respring or remove this tweak: iOS itself only expects four." }
+    { "kind": "note", "title": "Drag apps into the dock as usual. After a respring iOS moves all but the first four to the Home Screen; the tweak puts them back when you tap Inject. Take the extra apps out before you remove it." }
   ]
 }

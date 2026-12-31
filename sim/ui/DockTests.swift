@@ -1,9 +1,19 @@
 import XCTest
+import ObjectiveC
 
 /// A finger on the simulator's real Home Screen. What SpringBoard thinks is asked through the stand-in (sim/shim.m).
 final class DockTests: XCTestCase {
     let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let rig = URL(fileURLWithPath: "/tmp/sbrig")
+
+    /// The jiggling icons never come to rest, and XCTest would wait a minute for that before every touch.
+    override class func setUp() {
+        guard let c = NSClassFromString("XCUIApplicationProcess") else { return }
+        let two: @convention(block) (AnyObject, Bool, Bool) -> Void = { _, _, _ in usleep(300_000) }, one: @convention(block) (AnyObject, Bool) -> Void = { _, _ in usleep(300_000) }
+        if let m = class_getInstanceMethod(c, NSSelectorFromString("waitForQuiescenceIncludingAnimationsIdle:isPreEvent:")) { method_setImplementation(m, imp_implementationWithBlock(two)) }
+        if let m = class_getInstanceMethod(c, NSSelectorFromString("waitForQuiescenceIncludingAnimationsIdle:")) { method_setImplementation(m, imp_implementationWithBlock(one)) }
+    }
+    func look() -> String { js(L + "'list ' + L.frame() + ' columns ' + L.layout().layoutConfiguration().numberOfPortraitColumns() + ' icons ' + L.model().numberOfIcons() + ' offset ' + S.contentOffset() + ' content ' + S.contentSize() + ' enabled ' + S.isScrollEnabled() + ' tag ' + S.tag() + ' views ' + L.subviews().slice(0,24).map(v => Math.round(v.frame()[0]) + (v.isHidden() ? 'h' : '') + (v.alpha() < 1 ? 'a' + v.alpha() : '')).join(' ')") }
 
     func say(_ s: String) { let u = rig.appendingPathComponent("ui.txt"); let d = (s + "\n").data(using: .utf8)!
         if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(d); try? h.close() } else { try? d.write(to: u) } }
@@ -46,15 +56,20 @@ final class DockTests: XCTestCase {
         say("corners: " + js(L + "const H=S.superview(); [H._continuousCornerRadius(), H.layer().cornerRadius(), H.layer().maskedCorners(), H.respondsToSelector_('cornerConfiguration') ? H.cornerConfiguration() : 'none', S.gestureRecognizers()].map(String).join(' | ')"))
 
         // drag apps in by hand: past four
-        for (i, name) in ["Photos", "Maps", "Wallet", "Settings"].enumerated() {
-            let icon = sb.icons[name].firstMatch; let p = spot(0); guard icon.exists else { say("no icon " + name); continue }
-            icon.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(forDuration: 1.3, thenDragTo: at(220, p.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2)
-            check("drag \(name) into the dock", count == Double(3 + i), "now \(count): \(order.joined(separator: " "))"); if i == 2 { shot("12-five-by-hand") }
+        for name in ["Photos", "Reminders", "Wallet", "Settings", "News"] {
+            for _ in 0..<2 {
+                let before = count, icon = sb.icons[name].firstMatch; guard icon.exists else { say("no icon " + name); break }
+                let l = spot(Int(before) - 1); let f = icon.frame
+                at(f.midX, f.minY + 30).press(forDuration: 1.3, thenDragTo: at(min(l.x - 48, 380), l.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2)
+                if count == before + 1 { break }
+            }
+            say("dragged \(name): now \(count)  \(order.joined(separator: " "))"); shot("12-by-hand-\(Int(count))")
         }
-        shot("13-edit-mode"); home(); home(); shot("14-six")
+        check("a fifth, sixth and seventh app go in by hand", count == 7, "\(count)"); say("7: " + look())
+        home(); home(); shot("14-by-hand-done"); swipe(-250); check("and the dock scrolls to them", offset > 90, "\(offset)"); shot("15-by-hand-swiped")
 
         say("filling: " + moveIn(Array(1...14))); sleep(2); shot("20-twenty")
-        check("the dock holds 20 apps", count >= 19, "\(count)")
+        check("the dock holds 21 apps", count == 21, "\(count)")
         var at0 = offset; swipe(-250); var s = snapped(); check("swipe left scrolls", offset > at0 + 50, "\(at0) -> \(offset)"); check("it stops on an icon", s.0, s.1); shot("21-swiped")
         swipe(120, .slow); s = snapped(); check("slow swipe right stops on an icon", s.0, s.1)
         for _ in 0..<12 { swipe(-300, .fast) }
@@ -65,9 +80,9 @@ final class DockTests: XCTestCase {
 
         // rearranging at the far end
         var before = order; let n = before.count, a = spot(n - 1), b = spot(n - 4)
-        at(a.x, a.y).press(forDuration: 1.3, thenDragTo: at(b.x - 20, b.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("25-reordered")
+        at(a.x, a.y).press(forDuration: 1.3, thenDragTo: at(b.x - 47, b.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("25-reordered")
         check("rearranging inside the scrolled dock", order.count == n && order != before && Set(order) == Set(before), order.suffix(5).joined(separator: " ")); home(); home()
-        before = order; let o = spot(before.count - 2); at(o.x, o.y).press(forDuration: 1.3, thenDragTo: at(220, 480), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("26-dragged-out")
+        before = order; let o = spot(before.count - 2); at(o.x, o.y).press(forDuration: 1.3, thenDragTo: at(220, 480), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("26-dragged-out"); say("dragged out: " + look()); sleep(3); say("3 s later: " + look())
         check("dragging an app out", order.count == before.count - 1, "\(before.count) -> \(order.count)"); home(); home()
         let e2 = num(L + "S.contentSize()[0]-S.bounds()[2]"); check("no empty space at the end afterwards", offset <= e2 + 1, "\(offset) of \(e2)")
 
@@ -76,7 +91,7 @@ final class DockTests: XCTestCase {
         js("rigPref('scroll','Free')"); swipe(-130, .slow); say(String(format: "free scrolling stops at %.2f icons", offset / pitch))
         js("rigPref('scroll','Snap to icon')")
 
-        for k in [5, 3, 6, 4] { js("rigPref('shown',\(k))"); sleep(1); shot("30-shown-\(k)"); say("shown \(k): pitch \(pitch)") }
+        for k in [5, 3, 4] { js("rigPref('shown',\(k))"); sleep(1); shot("30-shown-\(k)"); let q = snapped(); check("\(k) shown, still on an icon", q.0, q.1) }
 
         sb.swipeLeft(); sleep(2); shot("31-other-page"); check("Home Screen pages still turn", count > 0); home()
         XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton")); sleep(2); home(); at(220, 900).press(forDuration: 0.05, thenDragTo: at(220, 200)); sleep(2); shot("32-after-lock")
@@ -84,7 +99,7 @@ final class DockTests: XCTestCase {
         say("time spent in hooks: " + js("rigStats()"))
 
         let c = count; js("rigSwitch(false)"); sleep(1); shot("40-off"); check("switched off, no app lost", count == c, "\(count)")
-        js("rigSwitch(true)"); sleep(1); shot("41-on-again"); swipe(-250); check("on again, it scrolls", offset > 50, "\(offset)")
+        js("rigSwitch(true)"); sleep(5); shot("41-on-again"); say("written down: " + js("cls('NSUserDefaults').standardUserDefaults().arrayForKey_('com.jzmxl.endlessdock.icons')")); swipe(-250); check("on again, it scrolls", offset > 50, "\(offset)")
         js("rigDie()"); sleep(1); shot("42-jinsb-closed"); swipe(-250); shot("43-jinsb-closed-swipe"); say("after jinsb is closed: " + js(L + "[L.frame(), S.contentOffset(), L.layout().layoutConfiguration().numberOfPortraitColumns()].map(String).join(' | ')"))
         say("log errors: " + ((try? String(contentsOf: rig.appendingPathComponent("log.txt"), encoding: .utf8))?.components(separatedBy: "\n").filter { $0.contains("ERROR") || $0.contains("CRASH") }.prefix(12).joined(separator: "\n") ?? "none"))
     }

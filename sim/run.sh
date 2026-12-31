@@ -11,8 +11,9 @@ echo "--- a respring with a full dock, tweak not loaded"
 js "const M=views('SBDockIconListView')[0].model(); 'before: '+M.numberOfIcons()+' '+M.icons().map(i=>i.uniqueIdentifier()).join(' ')"
 sleep 6; xcrun simctl spawn $UDID launchctl setenv DYLD_INSERT_LIBRARIES /tmp/sbrig/shim.dylib; sb_restart || fail=1
 js "const M=views('SBDockIconListView')[0].model(); 'after: '+M.numberOfIcons()+' grid '+M.gridSize()+' '+M.icons().map(i=>i.uniqueIdentifier()).join(' ')"
+js "const R=cls('SBIconController').sharedInstance().iconManager().iconModel().rootFolder(); 'pages: '+R.lists().map(l=>l.icons().map(i=>i.uniqueIdentifier()).join(' ')).join(' | ')"
 shot 50-after-respring
-js "rigStart()"; sleep 2; shot 51-tweak-again
-js "const M=views('SBDockIconListView')[0].model(); 'tweak again: '+M.numberOfIcons()"
+js "rigStart()"; sleep 3; shot 51-tweak-again
+js "const M=views('SBDockIconListView')[0].model(); 'tweak again: '+M.numberOfIcons()+' '+M.icons().map(i=>i.uniqueIdentifier()).join(' ')"
 xcrun simctl ui $UDID appearance dark; sleep 3; shot 52-dark
 exit $fail
