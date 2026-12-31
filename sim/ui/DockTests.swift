@@ -48,7 +48,7 @@ final class DockTests: XCTestCase {
         // drag apps in by hand: past four
         for (i, name) in ["Photos", "Maps", "Wallet", "Settings"].enumerated() {
             let icon = sb.icons[name].firstMatch; let p = spot(0); guard icon.exists else { say("no icon " + name); continue }
-            icon.press(forDuration: 1.3, thenDragTo: at(220, p.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2)
+            icon.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(forDuration: 1.3, thenDragTo: at(220, p.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2)
             check("drag \(name) into the dock", count == Double(3 + i), "now \(count): \(order.joined(separator: " "))"); if i == 2 { shot("12-five-by-hand") }
         }
         shot("13-edit-mode"); home(); home(); shot("14-six")
