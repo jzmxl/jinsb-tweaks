@@ -1,7 +1,8 @@
 name: Simulator test
 on:
   push:
-    paths: ["source/**", "sim/**", ".github/workflows/simulator.yml"]
+    branches: [main]
+    paths: ["source/tweaks/EndlessDock/**", "sim/*", "sim/apps/**", "sim/ui/**", ".github/workflows/simulator.yml"]
   workflow_dispatch:
 permissions:
   contents: write

@@ -55,6 +55,12 @@ static BOOL hook(NSString *cn, NSString *sn, JSValue *fn) {
     char rt[8]; method_getReturnType(m, rt, 8); char at[8] = ""; unsigned na = method_getNumberOfArguments(m); if (na == 3) method_getArgumentType(m, 2, at, 8);
     if (*rt == 'v' && na == 2) n = imp_implementationWithBlock(^(id x) { if (!gActive) { ((void (*)(id, SEL))o)(x, s); return; } run_hook(fn, x, @[], ^{ ((void (*)(id, SEL))o)(x, s); }, sn); });
     else if (*rt == 'v' && na == 3 && *at == 'B') n = imp_implementationWithBlock(^(id x, BOOL b) { if (!gActive) { ((void (*)(id, SEL, BOOL))o)(x, s, b); return; } run_hook(fn, x, @[@(b)], ^{ ((void (*)(id, SEL, BOOL))o)(x, s, b); }, sn); });
+    else if (*rt == 'v' && na == 3 && *at == '@') n = imp_implementationWithBlock(^(id x, id b) { if (!gActive) { ((void (*)(id, SEL, id))o)(x, s, b); return; } run_hook(fn, x, @[obj_to_js(b, gC)], ^{ ((void (*)(id, SEL, id))o)(x, s, b); }, sn); });
+    else if (*rt == 'v' && na == 3 && *at == 'd') n = imp_implementationWithBlock(^(id x, double b) { if (!gActive) { ((void (*)(id, SEL, double))o)(x, s, b); return; } run_hook(fn, x, @[@(b)], ^{ NSArray<JSValue *> *g = [JSContext currentArguments]; ((void (*)(id, SEL, double))o)(x, s, g.count ? g[0].toDouble : b); }, sn); });
+    else if (strchr("qQ", *rt) && na == 2) n = imp_implementationWithBlock(^long long(id x) { if (!gActive) return ((long long (*)(id, SEL))o)(x, s); __block long long last = 0; __block BOOL called = NO;
+        JSValue *r = run_hook(fn, x, @[], ^double{ called = YES; last = ((long long (*)(id, SEL))o)(x, s); return last; }, sn); if (r && !r.isUndefined) return (long long)r.toDouble; return called ? last : ((long long (*)(id, SEL))o)(x, s); });
+    else if (*rt == 'B' && na == 2) n = imp_implementationWithBlock(^BOOL(id x) { if (!gActive) return ((BOOL (*)(id, SEL))o)(x, s); __block BOOL last = NO, called = NO;
+        JSValue *r = run_hook(fn, x, @[], ^BOOL{ called = YES; last = ((BOOL (*)(id, SEL))o)(x, s); return last; }, sn); if (r && !r.isUndefined) return r.toBool; return called ? last : ((BOOL (*)(id, SEL))o)(x, s); });
     else { rl_log(@"[SHIM] hook of %@ (%s) is not supported here", sn, ty); return NO; }
     class_replaceMethod(k, s, n, ty); return YES;
 }
@@ -108,5 +114,7 @@ __attribute__((constructor)) static void start(void) {
     if (![NSProcessInfo.processInfo.processName isEqualToString:@"SpringBoard"]) return;
     rl_log(@"[SHIM] in SpringBoard, pid %d", getpid()); NSSetUncaughtExceptionHandler(crashed);
     gPrefs = [@{ @"shown": @4, @"scroll": @"Snap to icon", @"bounce": @YES } mutableCopy];
+    NSData *pj = [NSData dataWithContentsOfFile:DIR_ "package.json"]; NSDictionary *pk = pj ? [NSJSONSerialization JSONObjectWithData:pj options:0 error:nil] : nil;
+    for (NSDictionary *r in pk[@"prefs"]) if (r[@"key"] && r[@"default"]) gPrefs[r[@"key"]] = r[@"default"];
     dispatch_after(dispatch_time(0, 3e9), dispatch_get_main_queue(), ^{ make_context(); rl_log(@"[SHIM] ready"); poll(); });
 }
