@@ -8,7 +8,8 @@ permissions:
 concurrency: { group: sim, cancel-in-progress: true }
 jobs:
   sim:
-    runs-on: xcode-27
+    strategy: { fail-fast: false, matrix: { mac: [xcode-27, macos-26] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +24,7 @@ jobs:
         run: |
           xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -i "iphone 1[78]"
           csrutil status || true
-          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['name'].startswith('iOS 27')]; print(sorted(r,key=lambda x:[int(p) for p in x['version'].split('.')])[0]['identifier'])")
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['name'].startswith('iOS ')]; k=lambda x:[int(p) for p in x['version'].split('.')]; r27=[x for x in r if k(x)[0]==27]; print((min(r27,key=k) if r27 else max(r,key=k))['identifier'])")
           DT=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; t={x['name']:x['identifier'] for x in json.load(sys.stdin)['devicetypes']}; print(next(t[n] for n in ('iPhone 18 Pro Max','iPhone 17 Pro Max','iPhone 17 Pro') if n in t))")
           UDID=$(xcrun simctl create rig "$DT" "$RT"); echo "UDID=$UDID" >> $GITHUB_ENV; echo "$DT $RT"
           xcrun simctl boot $UDID && xcrun simctl bootstatus $UDID
@@ -40,6 +41,6 @@ jobs:
         run: |
           cp ~/Library/Logs/DiagnosticReports/SpringBoard* /tmp/sbrig/ 2>/dev/null || true
           cd /tmp/sbrig && rm -f shim.dylib && for f in shots/*.png; do [ -f "$f" ] && sips -Z 1400 "$f" >/dev/null; done
-          rm -rf /tmp/out && mkdir /tmp/out && cp -r /tmp/sbrig/* /tmp/out/ && cd /tmp/out && git init -q -b sim-results && git add -A
+          rm -rf /tmp/out && mkdir /tmp/out && cp -r /tmp/sbrig/* /tmp/out/ && cd /tmp/out && git init -q -b sim-results-${{ matrix.mac }} && git add -A
           git -c user.name=ci -c user.email=ci@localhost commit -qm "Simulator results of ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" sim-results
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" sim-results-${{ matrix.mac }}
