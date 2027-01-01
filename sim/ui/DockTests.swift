@@ -70,7 +70,7 @@ final class DockTests: XCTestCase {
 
     func test1_Dock() {
         continueAfterFailure = true
-        home(); shot("10-before")
+        home(); shot("10-before"); sb.icons["Photos"].firstMatch.press(forDuration: 1.5); sleep(1); home(); home()
         let c0 = js("const L=views('SBDockIconListView')[0]; [0,1].map(i=>L.convertPoint_toView_(L.centerForIconAtIndex_(i), null).join(',')).join(' ')")
         say("start: " + js("rigStart()")); sleep(1)
         let c1 = js(L + "[0,1].map(i=>L.convertPoint_toView_(L.centerForIconAtIndex_(i), null).join(',')).join(' ')")
@@ -82,8 +82,8 @@ final class DockTests: XCTestCase {
         for name in ["Photos", "Reminders", "Wallet", "Settings", "News"] {
             for _ in 0..<2 {
                 let before = count, icon = sb.icons[name].firstMatch; guard icon.exists else { say("no icon " + name); break }
-                let l = spot(Int(before) - 1); let f = icon.frame
-                at(f.midX, f.minY + 30).press(forDuration: 1.3, thenDragTo: at(min(l.x - 48, 380), l.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2)
+                let k = Int(before), l = k < 4 ? spot(k - 1) : spot(2), dx = k < 4 ? 45.0 : 56.0; let f = icon.frame
+                at(f.midX, f.minY + 30).press(forDuration: 1.3, thenDragTo: at(l.x + dx, l.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2)
                 if count == before + 1 || !sb.icons[name].firstMatch.exists { break }
             }
             say("dragged \(name): now \(count)  \(order.joined(separator: " "))"); shot("12-by-hand-\(name)"); say("   " + look())

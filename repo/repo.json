@@ -1,0 +1,19 @@
+{
+ "name": "jzmxl tweaks",
+ "description": "Home screen tweaks for jinsb.",
+ "packages": [
+  {
+   "id": "com.jzmxl.endlessdock",
+   "name": "EndlessDock",
+   "version": "1.0",
+   "author": "jzmxl",
+   "description": "Put as many apps in the dock as you like and swipe left or right through them.",
+   "section": "Dock",
+   "only": "bar",
+   "file": "packages/com.jzmxl.endlessdock-1.0.json",
+   "sha256": "569c7904faec09febfdf9e897571b44d73b7c103f51e87ed6ebaf20bd45f9cf5",
+   "icon": "icons/com.jzmxl.endlessdock.png"
+  }
+ ],
+ "icon": "icon.png"
+}
