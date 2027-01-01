@@ -1,7 +1,7 @@
 {
   "id": "com.jzmxl.badgewords",
   "name": "BadgeWords",
-  "version": "0.1",
+  "version": "1.0",
   "author": "jzmxl",
   "section": "Home Screen",
   "description": "Swaps the red badges for words: the name under the icon turns into \"3 emails\".",
