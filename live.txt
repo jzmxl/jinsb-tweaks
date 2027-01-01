@@ -1,0 +1,61 @@
+first page shown: true
+badge set the way apps do: set
+start: started
+ok    no icon moved   [12 in place]  14s
+ok    Calendar   [2 events|-]  14s
+ok    an app without a badge keeps its name   [=|-]  14s
+ok    the dock keeps its badge   [|red]  14s
+ok    badge set the way apps do   [6 notifications|-]  15s
+ok    second page   [5 reminders|-]  17s
+ok    long words   [128 notifications|-]  17s
+main colours: Calendar 1ms UIExtendedSRGBColorSpace 0.996078 0.996078 1 1 UIExtendedSRGBColorSpace 0.996078 0.890196 0.898039 1 UIExtendedSRGBColorSpace 0.32549 0.32549 0.32549 1 UIExtendedSRGBColorSpace 0.0784314 0.0784314 0.0784314 1 UIExtendedSRGBColorSpace 0.996078 0.670588 0.678431 1 UIExtendedSRGBColorSpace 0.996078 0.470588 0.478431 1 UIExtendedSRGBColorSpace 0.572549 0.572549 0.572549 1 UIExtendedSRGBColorSpace 0.996078 0.552941 0.564706 1 | Settings 2ms UIExtendedSRGBColorSpace 0.607843 0.607843 0.619608 1 UIExtendedSRGBColorSpace 0.803922 0.807843 0.811765 1 UIExtendedSRGBColorSpace 0.403922 0.403922 0.423529 1 | Health 1ms UIExtendedSRGBColorSpace 0.996078 0.996078 1 1 UIExtendedSRGBColorSpace 1 0.12549 0.501961 1 UIExtendedSRGBColorSpace 1 0.027451 0.341176 1 UIExtendedSRGBColorSpace 0.996078 0.945098 0.988235 1 UIExtendedSRGBColorSpace 1 0.329412 0.65098 1 UIExtendedSRGBColorSpace 1 0.72549 0.862745 1 UIExtendedSRGBColorSpace 1 0.235294 0.596078 1 UIExtendedSRGBColorSpace 0.976471 0.584314 0.666667 1 UIExtendedSRGBColorSpace 0.996078 0.827451 0.913725 1 UIExtendedSRGBColorSpace 0.984314 0.419608 0.568627 1 UIExtendedSRGBColorSpace 0.960784 0.882353 0.898039 1
+colours:
+  Wallet UIExtendedSRGBColorSpace 0.955 0.725361 0.685 1 -23.2,0.8,98,18
+  Maps UIExtendedSRGBColorSpace 0.942442 0.685 0.955 1 -25.3,0.8,98,18
+  Calendar UIExtendedSRGBColorSpace 0.955 0.685 0.691506 1 2,0.8,64,18
+  Settings UIExtendedSRGBColorSpace 0.82 0.82 0.82 1 7,0.8,50,18
+  News UIExtendedSRGBColorSpace 0.955 0.685 0.738182 1 -25.2,0.8,98,18
+  Health UIExtendedSRGBColorSpace 0.955 0.685 0.801233 1 -17.7,0.8,89,18
+  Reminders UIExtendedSRGBColorSpace 0.955 0.7822 0.685 1 -3.3,0.8,84,18
+  Files UIExtendedSRGBColorSpace 0.685 0.757 0.955 1 -27.7,0.8,98,18
+ok    a badge counts up   [7 notifications|-]  22s
+ok    read: the name is back   [=|-]  24s
+ok    a first badge   [1 notification|-]  25s
+edit mode: true
+ok    in edit mode   [1 alert|-]  31s
+ok    after edit mode   [1 alert|-]  36s
+hooks: 216 hook calls, 197.8 ms; own 154 ms, worst 47 ms; after turning six pages: 324 hook calls, 212.7 ms; own 168 ms, worst 47 ms
+ok    words in the dock   [3 texts|-]  58s
+ok    dock badge back   [|red]  59s
+ok    no icon moved by the dock setting   [12 in place]  59s
+simctl io: Error: spawnSync xcrun ETIMEDOUT
+picture 34-quiet from inside: saved
+ok    quiet: no name without news   [|-]  85s
+ok    names back   [=|-]  87s
+simctl io: Error: spawnSync xcrun ETIMEDOUT
+picture 35-own-words from inside: saved
+ok    own word   [12 Stories|-]  107s
+ok    own text   [2 To do|-]  108s
+picture 40-off from inside: saved
+ok    switched off: name and red badge   [=|red]  115s
+ok    switched off on the other page too   [=|red]  118s
+picture 41-off-page-2 from inside: saved
+ok    on again   [5 reminders|-]  124s
+ok    on again on the first page   [12 notifications|-]  128s
+picture 42-jinsb-closed from inside: saved
+ok    jinsb closed: name and red badge   [=|red]  132s
+ok    jinsb closed, other page   [=|red]  135s
+ok    every icon where it was   [12 in place]  137s
+start again: started
+ok    jinsb opened again   [12 notifications|-]  141s
+picture 50-app-open from inside: saved
+ok    back from an app   [1 alert|-]  242s
+picture 51-back from inside: saved
+simctl ui: Error: spawnSync xcrun ETIMEDOUT
+picture 52-dark from inside: saved
+ok    dark mode   [12 notifications|-]  267s
+ok    no errors   [0]  267s
+log:
+  329.98 [SHIM] in SpringBoard, pid 3178
+  336.20 [SHIM] ready
+all passed
