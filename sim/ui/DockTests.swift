@@ -46,6 +46,28 @@ final class DockTests: XCTestCase {
         """) }
     func snapped() -> (Bool, String) { let o = offset, p = pitch, k = o / p; return (abs(k - k.rounded()) < 0.02, String(format: "offset %.1f = %.2f icons", o, k)) }
 
+    /// A dock of four, one app dropped at different places: is it put in, does it make a folder, is it refused?
+    func test0_Drops() {
+        continueAfterFailure = true; home()
+        if ProcessInfo.processInfo.environment["STOCK"] == nil { js("rigStart()") }; say("drops: " + moveIn([1, 2])); sleep(2)
+        let names = ["App 19", "Calendar", "Health"], y = spot(0).y
+        js("rigWatch(() => { const L=views('SBDockIconListView')[0], m=L.displayedModel()||L.model(), s=i=>String(i.uniqueIdentifier()).split('.').pop().slice(0,14); return 'model ' + L.model().icons().map(s).join(' ') + ' | shown ' + m.icons().map(s).join(' ') + ' | columns ' + L.layout().layoutConfiguration().numberOfPortraitColumns() + ' w ' + Math.round(L.frame()[2]) + ' at ' + L.subviews().map(v=>Math.round(v.frame()[0])).join(','); })")
+        for (k, dx, hold) in [(0, 48.0, 1.0), (1, 48.0, 1.0), (2, 48.0, 1.0), (3, 45.0, 1.0), (0, -45.0, 1.0), (2, 48.0, 0.3), (2, 40.0, 1.0), (2, 56.0, 1.0), (2, 48.0, 2.5)] {
+            let c = spot(k), name = names[0]; let b = order; let f = sb.icons[name].firstMatch.frame
+            js("log('DROP \(k) \(dx) \(hold)')")
+            at(f.midX, f.minY + 34).press(forDuration: 1.3, thenDragTo: at(c.x + dx, y), withVelocity: .slow, thenHoldForDuration: hold); sleep(3)
+            let a = order; let what = a.count == b.count + 1 ? "put in at \(a.firstIndex { !b.contains($0) } ?? -1)" : a.contains { $0.hasPrefix("folder") } ? "FOLDER" : "nothing"
+            say("drop at icon \(k) \(dx > 0 ? "+" : "")\(dx), held \(hold) s: \(what)"); shot("60-drop-\(k)-\(Int(dx))-\(hold)")
+            // as before
+            js("""
+            const C=cls('SBIconController').sharedInstance(), I=C.iconManager().iconModel(), R=I.rootFolder(), K=views('SBDockIconListView')[0].model(), P=R.lists()[0], it=I.leafIconForIdentifier_('com.rig.app19');
+            for (const i of K.icons()) if (String(i.uniqueIdentifier()).startsWith('folder')) { const inner=i.folder().lists()[0], n=K.icons().map(x=>String(x.uniqueIdentifier())).indexOf(String(i.uniqueIdentifier())); const both=inner.icons(); K.removeIcon_(i); both.forEach(x=>{inner.removeIcon_(x); if (String(x.uniqueIdentifier())!=='com.rig.app19') K.addIcon_(x);}); }
+            for (const l of [K,...R.lists()]) if (l.directlyContainsIcon_(it)) l.removeIcon_(it); P.addIcon_(it); C.iconManager().setEditing_(false)
+            """); sleep(2)
+        }
+        js("rigWatch(null)")
+    }
+
     func test1_Dock() {
         continueAfterFailure = true
         home(); shot("10-before")

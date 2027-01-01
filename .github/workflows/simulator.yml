@@ -2,13 +2,13 @@ name: Simulator test
 on:
   push:
     paths: ["source/tweaks/EndlessDock/**", "sim/*", "sim/ui/**", "sim/apps/**", ".github/workflows/simulator.yml"]
-  workflow_dispatch:
+  workflow_dispatch: { inputs: { only: { type: string, default: '' }, macs: { type: string, default: '["xcode-27", "macos-26"]' } } }
 permissions:
   contents: write
 concurrency: { group: endlessdock, cancel-in-progress: true }
 jobs:
   sim:
-    strategy: { fail-fast: false, matrix: { mac: [xcode-27, macos-26] } }
+    strategy: { fail-fast: false, matrix: { mac: "${{ fromJSON(inputs.macs || '[\"xcode-27\", \"macos-26\"]') }}" } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 50
     steps:
@@ -35,7 +35,7 @@ jobs:
           xcrun simctl spawn $UDID launchctl list | grep -i springboard || true
           sb_restart
       - name: Test
-        run: bash sim/run.sh ${{ matrix.mac == 'xcode-27' && 'inside' || '' }} 2>&1 | tee /tmp/sbrig/result.txt; exit ${PIPESTATUS[0]}
+        run: bash sim/run.sh ${{ matrix.mac == 'xcode-27' && 'inside' || 'finger' }} ${{ inputs.only }} 2>&1 | tee /tmp/sbrig/result.txt; exit ${PIPESTATUS[0]}
       - name: Hand the results over
         if: always()
         run: |

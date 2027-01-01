@@ -99,6 +99,9 @@ static void make_context(void) {
     c[@"rigDie"] = ^{ gActive = NO; for (NSArray *g in gGone) ((void (*)(id, SEL, NSUInteger))objc_msgSend)(g[0], sel_registerName([g[1] UTF8String]), [g[2] unsignedIntegerValue]); };
     c[@"rigMethods"] = ^NSString *(NSString *n, NSString *f) { return methods(n, f); };
     c[@"rigTree"] = ^NSString *(JSValue *v) { return ((id (*)(id, SEL))objc_msgSend)(js_to_obj(v), sel_registerName("recursiveDescription")); };
+    c[@"rigWatch"] = ^(JSValue *f) { static dispatch_source_t t; static NSString *last; if (t) { dispatch_source_cancel(t); t = nil; } if (!f.isObject) return; last = nil;
+        t = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue()); dispatch_source_set_timer(t, DISPATCH_TIME_NOW, 5e7, 1e7);
+        dispatch_source_set_event_handler(t, ^{ NSString *s = [f callWithArguments:@[]].toString; if (gC.exception) { s = gC.exception.toString; gC.exception = nil; } if (![s isEqual:last]) { last = s; rl_log(@"[WATCH] %@", s); } }); dispatch_resume(t); };
     c[@"rigStats"] = ^NSString *(void) { return [NSString stringWithFormat:@"%d hook calls, %.1f ms", gHookCalls, gHookTime * 1000]; };
     c[@"rigStart"] = ^NSString *(void) { NSString *s = [NSString stringWithContentsOfFile:DIR_ "tweak.js" encoding:NSUTF8StringEncoding error:nil]; gActive = YES;
         NSString *wrapped = [NSString stringWithFormat:@"(function(){%@\n})()", s]; [gC evaluateScript:wrapped withSourceURL:[NSURL URLWithString:@"tweak.js"]]; NSString *e = gC.exception ? [NSString stringWithFormat:@"ERROR %@ line %@", gC.exception, gC.exception[@"line"]] : @"started"; report(@"start"); return e; };
