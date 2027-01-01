@@ -6,6 +6,7 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 #include <sys/utsname.h>
+#include <dlfcn.h>
 #pragma clang diagnostic ignored "-Wformat-security"
 
 @interface RLProxy : NSObject
@@ -97,6 +98,7 @@ static void make_context(void) {
     c[@"rigDie"] = ^{ gActive = NO; for (NSArray *g in gGone) ((void (*)(id, SEL, NSUInteger))objc_msgSend)(g[0], sel_registerName([g[1] UTF8String]), [g[2] unsignedIntegerValue]); };
     c[@"rigMethods"] = ^NSString *(NSString *n, NSString *f) { return methods(n, f); };
     c[@"rigTree"] = ^NSString *(JSValue *v) { return ((id (*)(id, SEL))objc_msgSend)(js_to_obj(v), sel_registerName("recursiveDescription")); };
+    c[@"rigShot"] = ^NSString *(NSString *name) { UIImage *(*f)(void) = dlsym(RTLD_DEFAULT, "_UICreateScreenUIImage"); UIImage *i = f ? f() : nil; if (!i) return @"no picture"; [UIImagePNGRepresentation(i) writeToFile:[NSString stringWithFormat:DIR_ "shots/%@.png", name] atomically:NO]; return @"saved"; };
     c[@"rigStats"] = ^NSString *(void) { return [NSString stringWithFormat:@"%d hook calls, %.1f ms", gHookCalls, gHookTime * 1000]; };
     c[@"rigStart"] = ^NSString *(void) { NSString *s = [NSString stringWithContentsOfFile:DIR_ "tweak.js" encoding:NSUTF8StringEncoding error:nil]; gActive = YES;
         NSString *wrapped = [NSString stringWithFormat:@"(function(){%@\n})()", s]; [gC evaluateScript:wrapped withSourceURL:[NSURL URLWithString:@"tweak.js"]]; NSString *e = gC.exception ? [NSString stringWithFormat:@"ERROR %@ line %@", gC.exception, gC.exception[@"line"]] : @"started"; report(@"start"); return e; };

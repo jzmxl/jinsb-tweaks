@@ -66,7 +66,7 @@ function hueOf(view, icon) {
     if (average) {
       const c = cls("CIColor").alloc().initWithColor_(average), rgb = [c.red(), c.green(), c.blue()];
       const max = Math.max(...rgb), min = Math.min(...rgb), d = max - min;
-      if (d < 0.035) hue = -1;
+      if (d < 0.015) hue = -1;
       else { const [r, g, b] = rgb; hue = ((max === r ? (g - b) / d + 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6) / 6; }
     }
   } catch (e) { log("no colour for", key, String(e)); }
@@ -87,75 +87,87 @@ function coloursFor(view, icon) {
 }
 
 // ---- the label ----
-function ourLabel(holder) {
-  const old = holder.viewWithTag_(TAG);
+const DOCK = TAG + 1;                                    // in the dock there is no name: our label hangs on the icon itself
+function ourLabel(host, tag) {
+  const old = host.viewWithTag_(tag);
   if (old) return old;
   const label = cls("UILabel").alloc().initWithFrame_([0, 0, 10, 10]);
-  label.setTag_(TAG);
+  label.setTag_(tag);
   label.setTextAlignment_(1);
-  label.setAdjustsFontSizeToFitWidth_(true);
-  label.setMinimumScaleFactor_(0.75);
   label.setUserInteractionEnabled_(false);
   label.layer().setMasksToBounds_(true);
-  holder.addSubview_(label);
+  host.addSubview_(label);
   return label;
 }
-function showContent(holder, ours, show) {               // the name that iOS drew
+function hideOurs(host, tag) { const old = host.viewWithTag_(tag); if (old && !old.isHidden()) old.setHidden_(true); }
+function showContent(holder, show) {                     // the name that iOS drew
   for (const v of holder.subviews()) if (v.tag() !== TAG) {
     if (v.isHidden() === show) v.setHidden_(!show);
     if (!show) whenGone(v, "setHidden:", 0);
   }
 }
-function write(view, icon, holder, words) {
-  const label = ourLabel(holder), { fill, text } = coloursFor(view, icon), icons = view.iconImageSize()[0];
-  label.setFont_(view.displayedLabelFont());
+function write(view, icon, host, tag, words) {
+  const label = ourLabel(host, tag), { fill, text } = coloursFor(view, icon), icons = view.iconImageSize()[0];
+  let font = view.displayedLabelFont();
+  label.setFont_(font);
   label.setText_(words);
+  const pad = fill ? 14 : 0, room = icons + 30 - pad;
+  let size = label.sizeThatFits_([1000, 40]);
+  const h = Math.ceil(size[1]) + (fill ? 3 : 0);
+  if (size[0] > room) {                                  // too long: smaller, and below 8.5 points iOS cuts it
+    label.setFont_(font.fontWithSize_(Math.max(8.5, Math.floor(font.pointSize() * room / size[0] * 10) / 10)));
+    size = label.sizeThatFits_([1000, 40]);
+  }
   label.setTextColor_(ui(text));
   label.setBackgroundColor_(fill ? ui(fill) : null);
   label.setShadowColor_(fill ? null : cls("UIColor").colorWithWhite_alpha_(light(text) > 0.3 ? 0 : 1, 0.45));
   label.setShadowOffset_([0, 0.5]);
-  const size = label.sizeThatFits_([1000, 40]), room = holder.bounds();
-  const w = Math.min(Math.ceil(size[0]) + (fill ? 14 : 0), icons + 30), h = Math.max(Math.ceil(size[1]) + (fill ? 3 : 0), 1);
-  label.setBounds_([0, 0, w, h]);
-  label.setCenter_([room[2] / 2, room[3] / 2]);
+  label.setBounds_([0, 0, Math.min(Math.ceil(size[0]), room) + pad, h]);
+  const box = host.bounds();
+  label.setCenter_(tag === DOCK ? [icons / 2, icons + 4 + h / 2] : [box[2] / 2, box[3] / 2]);
   label.layer().setCornerRadius_(fill ? h / 2 : 0);
   if (label.isHidden()) label.setHidden_(false);
   whenGone(label, "setHidden:", 1);
 }
 
 const HOME = /Root|Dock|Folder/;
+const touched = new Map();                               // icon views we changed -> { view, sign }; also those on pages that are not shown
+let edition = 0;                                         // goes up with every change of a setting
 let busy = false;
-function dress(view) {
+function dress(view, all) {
   if (busy) return;
   busy = true;
   try {
-    const icon = view.icon();
-    const badge = on && icon ? icon.badgeNumberOrString() : null;
-    let words = badge === null ? null : wordsFor(icon, badge);
-    const place = words !== null || (on && pref("quiet")) || touchedDock ? String(view.location()) : "";
-    if (/Dock/.test(place)) {
-      const wanted = on && !!pref("dock") && words !== null;
-      if (view.allowsLabelArea() !== wanted && (wanted || touchedDock)) { touchedDock = true; view.setAllowsLabelArea_(wanted); whenGone(view, "setAllowsLabelArea:", 0); }
-      if (!wanted) words = null;
-    }
-    const holder = view.labelView();
-    if (holder) {
-      const quiet = on && words === null && !!pref("quiet") && HOME.test(place);
-      if (words !== null) write(view, icon, holder, words);
-      else { const old = holder.viewWithTag_(TAG); if (old && !old.isHidden()) old.setHidden_(true); }
-      showContent(holder, TAG, words === null && !quiet);
-    }
+    const icon = view.icon(), key = String(view.hash()), before = touched.get(key);
+    const badge = on && icon ? icon.badgeNumberOrString() : null, quiet = on && !!pref("quiet");
+    if ((badge === null || badge === undefined) && !before && !quiet && !all) return;         // most icons, most of the time
+    let words = icon && on ? wordsFor(icon, badge) : null;
+    const place = words !== null || quiet || all ? String(view.location()) : "", dock = /Dock/.test(place);
+    if (dock && !pref("dock")) words = null;
+    const holder = dock ? null : view.labelView(), host = dock ? view : holder, tag = dock ? DOCK : TAG;
+    const shown = words !== null && !!host, still = quiet && !shown && HOME.test(place);      // still: no name either
+    const sign = shown ? [edition, tag, words, icon.uniqueIdentifier(), pref("style") === "Pill" ? "" : view.legibilitySettings().style()].join("|") : "";
+    const now = shown && before && before.sign === sign ? host.viewWithTag_(tag) : null;
+    if (shown && !(now && !now.isHidden())) write(view, icon, host, tag, words);
+    if (holder) { if (!shown) hideOurs(holder, TAG); showContent(holder, !shown && !still); }
+    if (!(shown && dock) && (all || before)) hideOurs(view, DOCK);
+
     const red = view.accessoryView();
     if (red && red.respondsToSelector_("isIconBadgeView") && red.isIconBadgeView()) {
-      const how = pref("badges"), hide = on && (how === "Hide all" || (how !== "Keep" && words !== null && !!holder));
+      const how = pref("badges"), hide = on && (how === "Hide all" || (how !== "Keep" && shown));
       if (red.isHidden() !== hide) red.setHidden_(hide);
       if (hide) whenGone(red, "setHidden:", 0);
     }
+    if (shown || still || (on && pref("badges") === "Hide all")) touched.set(key, { view, sign }); else touched.delete(key);
   } finally { busy = false; }
 }
-let touchedDock = false;
 
-function dressAll() { readOwn(); for (const view of views("SBIconView")) dress(view); }
+function dressAll() {
+  edition++; readOwn();
+  const seen = new Set();
+  for (const view of views("SBIconView")) { seen.add(String(view.hash())); dress(view, true); }
+  for (const [key, { view }] of [...touched]) if (!seen.has(key)) dress(view, true);
+}
 
 // iOS made or changed a name; iOS made, changed or removed a badge.
 hook("SBIconView", "_updateLabelAnimated:", (self, orig, animated) => { orig(animated); dress(self); });
