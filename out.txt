@@ -1,0 +1,1 @@
+tweak again: 20 com.apple.mobilesafari com.apple.Preferences com.apple.Passbook com.apple.mobileslideshow com.apple.reminders com.apple.MobileSMS com.apple.news com.rig.app01 com.rig.app02 com.rig.app03 com.rig.app04 com.rig.app05 com.rig.app06 com.rig.app07 com.rig.app08 com.rig.app09 com.rig.app10 com.rig.app14 com.rig.app11 com.rig.app13

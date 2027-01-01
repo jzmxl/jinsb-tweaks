@@ -1,0 +1,9 @@
+294.79 [SHIM] in SpringBoard, pid 4085
+298.86 [SHIM] ready
+687.55 [JS] scroll view added
+1112.00 [JS] stock dock restored
+1113.68 [JS] scroll view added
+1160.25 [SHIM] in SpringBoard, pid 30134
+1167.98 [SHIM] ready
+1180.72 [JS] put back after a respring: 16 of 16
+1180.72 [JS] scroll view added

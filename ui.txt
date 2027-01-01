@@ -1,0 +1,61 @@
+stock dock:  now 3
+stock dock, drop at +36.0: FOLDER
+stock dock, drop at +40.0: FOLDER
+stock dock, drop at +44.0: put in at 2
+stock dock, drop at +48.0: put in at 2
+stock dock, drop at +52.0: put in at 2
+stock dock, drop at +56.0: put in at 2
+stock dock, drop at +60.0: put in at 2
+start: started
+ok    icons stay exactly where they were   [172,880.3333333333333 268,880.3333333333333 -> 172,880.3333333333333 268,880.3333333333333]
+corners: 39 | 39 | 15 | <UICornerConfiguration: 0x000000014dfb6a80; topLeftRadius = unspecified; topRightRadius = unspecified; bottomLeftRadius = unspecified; bottomRightRadius = unspecified> | <UIScrollViewDelayedTouchesBeganGestureRecognizer: 0x118263480; id = 2727; state = Possible; enabled = NO; delaysTouchesBegan = YES; view = <BSUIScrollView: 0x149410000>; target= <(action=delayed:, target=<BSUIScrollView 0x149410000>)>>,<UIScrollViewPanGestureRecognizer: 0x1183d8280; id = 2728; state = Possible; enabled = NO; delaysTouchesEnded = NO; view = <BSUIScrollView: 0x149410000>; target= <(action=handlePan:, target=<BSUIScrollView 0x149410000>)>>,<UIScrollViewKnobLongPressGestureRecognizer: 0x1544fca00; id = 2729; state = Possible; view = <BSUIScrollView: 0x149410000>; target= <(action=_handleKnobLongPressGesture:, target=<BSUIScrollView 0x149410000>)>; numberOfTapsRequired = 0; minimumPressDuration = 0.1>,<UIScrollViewKnobLongPressGestureRecognizer: 0x1544fce00; id = 2730; state = Possible; view = <BSUIScrollView: 0x149410000>; target= <(action=_handleKnobLongPressGesture:, target=<BSUIScrollView 0x149410000>)>; numberOfTapsRequired = 0>,<UIHoverGestureRecognizer: 0x118262080; id = 2731; state = Possible; view = <BSUIScrollView: 0x149410000>; target= <(action=_handleKnobHoverGesture:, target=<BSUIScrollView 0x149410000>)>>,<_UIDragAutoScrollGestureRecognizer: 0x118261680; id = 2732; state = Possible; cancelsTouchesInView = NO; delaysTouchesEnded = NO; view = <BSUIScrollView: 0x149410000>; target= <(action=_handleAutoScroll:, target=<BSUIScrollView 0x149410000>)>>,<_UIPressGestureRecognizer: 0x118261e00; id = 2733; state = Possible; view = <BSUIScrollView: 0x149410000>; target= <(action=_handleKeyboardScrollingPressGesture:, target=<BSUIScrollView 0x149410000>)>>
+room: true true false 4 60
+dragged Photos: now 3.0  com.apple.mobilesafari com.apple.MobileSMS com.apple.mobileslideshow
+   list -17,0,440,117.33333333333333 columns 4 icons 3 offset 0,0 content 406,117.33333333333333 enabled false spacing 28.22222222222221,28.22222222222223 editing true views 90 186 282
+dragged Reminders: now 4.0  com.apple.mobilesafari com.apple.MobileSMS com.apple.mobileslideshow com.apple.reminders
+   list -65,0,535.3333333333333,117.33333333333333 columns 5 icons 4 offset 0,0 content 406,117.33333333333333 enabled false spacing 28,4.166666666666671 editing true views 90 186 282 378
+dragged Wallet: now 5.0  com.apple.mobilesafari com.apple.MobileSMS com.apple.Passbook com.apple.mobileslideshow com.apple.reminders
+   list -65,0,631.3333333333333,117.33333333333333 columns 6 icons 5 offset 0,0 content 502,117.33333333333333 enabled true spacing 28,-10.266666666666662 editing true views 90 186 378 474 282
+dragged Settings: now 6.0  com.apple.mobilesafari com.apple.MobileSMS com.apple.Preferences com.apple.Passbook com.apple.mobileslideshow com.apple.reminders
+   list -65,0,727.3333333333333,117.33333333333333 columns 7 icons 6 offset 0,0 content 598,117.33333333333333 enabled true spacing 28,-19.888888888888886 editing true views 90 186 474 570 378 282
+dragged News: now 7.0  com.apple.mobilesafari com.apple.MobileSMS com.apple.news com.apple.Preferences com.apple.Passbook com.apple.mobileslideshow com.apple.reminders
+   list -65,0,823.3333333333333,117.33333333333333 columns 8 icons 7 offset 0,0 content 694,117.33333333333333 enabled true spacing 28,-26.76190476190476 editing true views 90 186 570 666 474 378 282
+ok    a fifth, sixth and seventh app go in by hand   [7.0]
+ok    with the normal spacing   [95.99999999999999]
+7: list -65,0,823.3333333333333,117.33333333333333 columns 8 icons 7 offset 0,0 content 694,117.33333333333333 enabled true spacing 28,-26.76190476190476 editing true views 90 186 570 666 474 378 282
+EndlessDock, drop at +36.0: nothing
+EndlessDock, drop at +40.0: put in at 1
+EndlessDock, drop at +44.0: put in at 1
+EndlessDock, drop at +48.0: FOLDER
+EndlessDock, drop at +52.0: FOLDER
+EndlessDock, drop at +56.0: put in at 2
+EndlessDock, drop at +60.0: put in at 2
+ok    and the dock scrolls to them   [288.0]
+filling:  now 21
+ok    the dock holds 21 apps   [21.0]
+ok    swipe left scrolls   [288.0 -> 576.0]
+ok    it stops on an icon   [offset 576.0 = 6.00 icons]
+ok    slow swipe right stops on an icon   [offset 480.0 = 5.00 icons]
+ok    the last app can be reached   [1632.0 of 1632.0]
+ok    tapping the last app opens it   [com.rig.app14]
+ok    the dock stays where it was   [1632.0]
+ok    rearranging inside the scrolled dock   [com.rig.app10 com.rig.app14 com.rig.app11 com.rig.app12 com.rig.app13]
+dragged out: list -65,0,2071.3333333333335,117.33333333333333 columns 21 icons 20 offset 1536,0 content 1942,117.33333333333333 enabled true spacing 28,-54.25396825396825 editing true views 1914 90 378 474 282 186 570 666 762 858 954 1050 1146 1242 1338 1434 1530 1626 1818 1722
+2 s later: list -65,0,2071.3333333333335,117.33333333333333 columns 21 icons 20 offset 1536,0 content 1942,117.33333333333333 enabled true spacing 28,-54.25396825396825 editing true views 1914 90 378 474 282 186 570 666 762 858 954 1050 1146 1242 1338 1434 1530 1626 1818 1722
+ok    icons keep their distance after dragging one out   [95.99999999999999]
+ok    dragging an app out   [21 -> 20]
+ok    no empty space at the end afterwards   [1536.0 of 1536.0]
+ok    back at the first app   [0.0]
+ok    full pages stops on a page   [page 1.00]
+free scrolling stops at 5.25 icons
+ok    5 shown, still on an icon   [offset 405.0 = 5.00 icons]
+ok    3 shown, still on an icon   [offset 676.7 = 5.00 icons]
+ok    4 shown, still on an icon   [offset 480.0 = 5.00 icons]
+ok    Home Screen pages still turn
+ok    still there after locking
+time spent in hooks: 1133 hook calls, 1485.4 ms
+ok    switched off, no app lost   [20.0]
+written down: com.apple.mobilesafari,com.apple.Preferences,com.apple.Passbook,com.apple.mobileslideshow,com.apple.reminders,com.apple.MobileSMS,com.apple.news,com.rig.app01,com.rig.app02,com.rig.app03,com.rig.app04,com.rig.app05,com.rig.app06,com.rig.app07,com.rig.app08,com.rig.app09,com.rig.app10,com.rig.app14,com.rig.app11,com.rig.app13
+ok    on again, it scrolls   [288.0]
+after jinsb is closed: -65,0,2071.3333333333335,117.33333333333333 | 560.3333333333334,0 | 4
+log errors: 
