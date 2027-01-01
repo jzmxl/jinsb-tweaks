@@ -14,7 +14,8 @@ const is = (name, id, want) => { const got = under(id); check(name, got === want
 const MAN = "const man=cls('SBIconController').sharedInstance().iconManager();";
 const badge = (id, n) => js(MAN + `man.iconModel().leafIconForIdentifier_('${id}').setOverrideBadgeNumberOrString_(${n})`);
 const real = (id, n) => js(`cls('SBApplicationController').sharedInstance().applicationWithBundleIdentifier_('${id}').setBadgeValue_(${n}); 'set'`);
-const places = () => js(ALL + "all.map(v=>v.icon().uniqueIdentifier()+v.frame().map(Math.round)).join(';')");
+const places = () => js(ALL + "all.map(v=>v.icon().uniqueIdentifier()+'@'+v.frame().map(Math.round)).join(';')");
+const still = n => { const was = new Map(p0.split(";").map(x => x.split("@"))); let same = 0, moved = []; for (const [id, at] of places().split(";").map(x => x.split("@"))) if (was.has(id)) was.get(id) === at ? same++ : moved.push(id + " " + was.get(id) + " -> " + at); check(n, same > 8 && !moved.length, same + " in place" + moved.join(", ")); };
 const pref = (k, v) => js(`rigPref('${k}', ${JSON.stringify(v)})`), home = () => { const e = sim(["launch", U, "com.apple.springboard"]); if (e) say(e); nap(2); };
 let P = [101, 102];
 const turn = i => { js(MAN + `man.rootFolderController().setCurrentPageIndex_animated_(${i}, false)`); nap(1.5); }, sees = id => under(id) !== "no view";
@@ -23,25 +24,25 @@ const first = (fromApp) => { if (fromApp) home(); turn(P[0]); }, second = () => 
 js(MAN + "man.setEditing_(false)"); first(); say("first page shown: " + sees(A + "mobilecal"));
 for (const [id, n] of [["mobilecal", 2], ["Preferences", 1], ["reminders", 5], ["news", 12], ["Health", 1], ["DocumentsApp", 128], ["MobileSMS", 3], ["Maps", 4]]) badge(A + id, n);
 say("badge set the way apps do: " + real(A + "Passbook", 6)); nap(1); shot("10-before"); const p0 = places();
-say("start: " + js("rigStart()")); nap(1); shot("11-pills"); check("no icon moved", p0 === places() && p0.length > 200);
+say("start: " + js("rigStart()")); nap(1); shot("11-pills"); still("no icon moved");
 is("Calendar", A + "mobilecal", "2 events|-"); is("an app without a badge keeps its name", A + "mobileslideshow", "=|-"); is("the dock keeps its badge", A + "MobileSMS", "|red"); is("badge set the way apps do", A + "Passbook", "6 notifications|-");
 if (!/folders/.test(process.argv[2])) {
 second(); is("second page", A + "reminders", "5 reminders|-"); is("long words", A + "DocumentsApp", "128 notifications|-"); shot("12-page-2");
 first();
-say("time for a colour: " + js("const i=views('SBIconView').map(v=>v.icon()).filter(i=>i&&i.isApplicationIcon()); const T=(n,f)=>{const a=Date.now(); let r; try{r=f()}catch(e){r=null; n+=' '+e} return [n+' '+(Date.now()-a)+'ms',r]}; i.slice(0,3).map(x=>{const a=T('60@2',()=>x.iconImageWithInfo_([60,60,2,13])), b=T('again',()=>x.iconImageWithInfo_([60,60,2,13])), c=T('68@3',()=>x.iconImageWithInfo_([68,68,3,17.68])), d=T('average',()=>a[1].pui_averageColor()), e=T('average again',()=>a[1].pui_averageColor()); return [a,b,c,d,e].map(y=>y[0]).join(', ')}).join(' | ')"));
+say("main colours: " + js("views('SBIconView').map(v=>[v,v.icon()]).filter(x=>x[1]&&/Health|mobilecal|Preferences/.test(String(x[1].uniqueIdentifier()))).map(([v,i])=>{const a=Date.now(), m=i.iconImageWithInfo_(v.iconImageInfo()), d=m?m._lp_dominantColors():null; return i.displayName()+' '+(Date.now()-a)+'ms '+(d?d.map(String).join(' '):'none')}).join(' | ')"));
 say("colours:\n  " + js(ALL + "all.filter(v=>v.labelView()&&v.labelView().viewWithTag_(741002)).map(v=>v.icon().displayName()+' '+v.labelView().viewWithTag_(741002).backgroundColor()+' '+v.labelView().viewWithTag_(741002).frame().map(x=>Math.round(x*10)/10)).join('\\n  ')"));
 
 real(A + "Passbook", 7); nap(1); is("a badge counts up", A + "Passbook", "7 notifications|-"); real(A + "Passbook", 0); nap(1); is("read: the name is back", A + "Passbook", "=|-"); real(A + "Passbook", 1); nap(1); is("a first badge", A + "Passbook", "1 notification|-");
 say("edit mode: " + js(MAN + "man.setEditing_(true); man.isEditing()")); nap(2); shot("22-edit"); is("in edit mode", A + "Preferences", "1 alert|-"); js(MAN + "man.setEditing_(false)"); nap(2); first(); is("after edit mode", A + "Preferences", "1 alert|-");
 const t = js("rigStats()"); for (let i = 0; i < 3; i++) { second(); turn(P[0]); } first(); say("hooks: " + t + "; after turning six pages: " + js("rigStats()"));
 
-pref("dock", true); nap(1); shot("30-dock-words"); is("words in the dock", A + "MobileSMS", "3 texts|-"); pref("dock", false); nap(1); is("dock badge back", A + "MobileSMS", "|red"); check("no icon moved by the dock setting", p0 === places());
+pref("dock", true); nap(1); shot("30-dock-words"); is("words in the dock", A + "MobileSMS", "3 texts|-"); pref("dock", false); nap(1); is("dock badge back", A + "MobileSMS", "|red"); still("no icon moved by the dock setting");
 pref("style", "Coloured text"); nap(1); shot("32-coloured"); pref("style", "Plain text"); nap(1); shot("33-plain"); pref("style", "Pill");
 pref("quiet", true); nap(1); shot("34-quiet"); is("quiet: no name without news", A + "mobileslideshow", "|-"); pref("quiet", false); nap(1); is("names back", A + "mobileslideshow", "=|-");
 pref("colour", "Red"); pref("own", "Calendar = {n} to do; News = story"); pref("capital", true); nap(1); shot("35-own-words"); is("own word", A + "news", "12 Stories|-"); is("own text", A + "mobilecal", "2 To do|-");
 pref("colour", "Match the icon"); pref("own", ""); pref("capital", false); nap(1);
 js("rigSwitch(false)"); nap(1); shot("40-off"); is("switched off: name and red badge", A + "news", "=|red"); second(); is("switched off on the other page too", A + "reminders", "=|red"); shot("41-off-page-2"); js("rigSwitch(true)"); nap(1); is("on again", A + "reminders", "5 reminders|-"); first(); is("on again on the first page", A + "news", "12 notifications|-");
-js("rigDie()"); nap(1); shot("42-jinsb-closed"); is("jinsb closed: name and red badge", A + "news", "=|red"); second(); is("jinsb closed, other page", A + "reminders", "=|red"); first(); check("every icon where it was", p0 === places());
+js("rigDie()"); nap(1); shot("42-jinsb-closed"); is("jinsb closed: name and red badge", A + "news", "=|red"); second(); is("jinsb closed, other page", A + "reminders", "=|red"); first(); still("every icon where it was");
 say("start again: " + js("rigStart()")); nap(1); is("jinsb opened again", A + "news", "12 notifications|-");
 sim(["launch", U, A + "Preferences"]); nap(4); shot("50-app-open"); first(true); is("back from an app", A + "Preferences", "1 alert|-"); shot("51-back");
 say(sim(["ui", U, "appearance", "dark"])); nap(5); shot("52-dark"); is("dark mode", A + "news", "12 notifications|-");

@@ -55,23 +55,30 @@ const light = c => { const [r, g, b] = c.map(v => v <= 0.04045 ? v / 12.92 : Mat
 const readable = c => light(c) > 0.3 ? [0, 0, 0] : [1, 1, 1];
 const ui = c => cls("UIColor").colorWithRed_green_blue_alpha_(c[0], c[1], c[2], 1);
 
+const parts = colour => { const c = cls("CIColor").alloc().initWithColor_(colour); return [c.red(), c.green(), c.blue()]; };
+const spread = c => Math.max(...c) - Math.min(...c);
+function hueFrom(c) {
+  const max = Math.max(...c), d = spread(c), [r, g, b] = c;
+  return ((max === r ? (g - b) / d + 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6) / 6;
+}
 const hues = {};                                         // icon -> its hue, -1 for a grey one
 function hueOf(view, icon) {
   const key = String(icon.uniqueIdentifier());
   if (key in hues) return hues[key];
-  let hue = null;
   try {
-    const image = icon.iconImageWithInfo_([60, 60, 2, 13]);
-    const average = image && image.respondsToSelector_("pui_averageColor") ? image.pui_averageColor() : null;
-    if (average) {
-      const c = cls("CIColor").alloc().initWithColor_(average), rgb = [c.red(), c.green(), c.blue()];
-      const max = Math.max(...rgb), min = Math.min(...rgb), d = max - min;
-      if (d < 0.015) hue = -1;
-      else { const [r, g, b] = rgb; hue = ((max === r ? (g - b) / d + 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) % 6) / 6; }
+    // the size that is on the screen: iOS has that image already
+    const image = icon.iconImageWithInfo_(view.iconImageInfo()) || icon.iconImageWithInfo_([60, 60, 2, 13]);
+    if (!image) return -1;                               // not kept: the image may not have been there yet
+    const average = image.respondsToSelector_("pui_averageColor") ? image.pui_averageColor() : null;
+    let colour = average ? parts(average) : null;
+    if ((!colour || spread(colour) < 0.08) && image.respondsToSelector_("_lp_dominantColors")) {
+      // a white icon with a red heart: on average nearly grey, so the strongest of its main colours counts
+      const main = (image._lp_dominantColors() || []).map(parts).sort((a, b) => spread(b) - spread(a))[0];
+      if (main && spread(main) > 0.25) colour = main;
     }
-  } catch (e) { log("no colour for", key, String(e)); }
-  if (hue === null) return -1;                           // not kept: the image may not have been there yet
-  return hues[key] = hue;
+    if (!colour) return -1;
+    return hues[key] = spread(colour) < 0.03 ? -1 : hueFrom(colour);
+  } catch (e) { log("no colour for", key, String(e)); return hues[key] = -1; }
 }
 // { fill, text }; fill is null for a look without a pill
 function coloursFor(view, icon) {
@@ -94,6 +101,7 @@ function ourLabel(host, tag) {
   const label = cls("UILabel").alloc().initWithFrame_([0, 0, 10, 10]);
   label.setTag_(tag);
   label.setTextAlignment_(1);
+  label.setOpaque_(false);
   label.setUserInteractionEnabled_(false);
   label.setAutoresizingMask_(45);                        // stays in the middle when iOS gives the name another size
   label.layer().setMasksToBounds_(true);
@@ -111,7 +119,7 @@ function showContent(holder, show) {                     // the name that iOS dr
 // and it is checked again a moment later.
 function centre(view, host, label, tag) {
   const icons = view.iconImageSize()[0];
-  let to = [icons / 2, icons + 4 + label.bounds()[3] / 2];
+  let to = [icons / 2, icons + 3 + label.bounds()[3] / 2];
   if (tag !== DOCK) {
     let box = host.bounds().slice(2);
     if (!(box[0] > 1)) { box = view._frameForLabel().slice(2); later.set(String(view.hash()), view); if (later.size === 1) after(0.2, recheck); }
@@ -125,6 +133,7 @@ function recheck() { const all = [...later.values()]; later.clear(); for (const 
 function write(view, icon, host, tag, words) {
   const label = ourLabel(host, tag), { fill, text } = coloursFor(view, icon), icons = view.iconImageSize()[0];
   let font = view.displayedLabelFont();
+  if (tag === DOCK && font.pointSize() > 12) font = font.fontWithSize_(12);      // what fits between icon and glass
   label.setFont_(font);
   label.setText_(words);
   const pad = fill ? 14 : 0, room = icons + 30 - pad;
@@ -135,7 +144,7 @@ function write(view, icon, host, tag, words) {
     size = label.sizeThatFits_([1000, 40]);
   }
   label.setTextColor_(ui(text));
-  label.setBackgroundColor_(fill ? ui(fill) : null);
+  label.setBackgroundColor_(fill ? ui(fill) : cls("UIColor").clearColor());
   label.setShadowColor_(fill ? null : cls("UIColor").colorWithWhite_alpha_(light(text) > 0.3 ? 0 : 1, 0.45));
   label.setShadowOffset_([0, 0.5]);
   label.setBounds_([0, 0, Math.min(Math.ceil(size[0]), room) + pad, h]);
