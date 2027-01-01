@@ -40,7 +40,8 @@ jobs:
         if: always()
         run: |
           cp ~/Library/Logs/DiagnosticReports/SpringBoard* /tmp/sbrig/ 2>/dev/null || true
-          cd /tmp/sbrig && rm -f shim.dylib && for f in shots/*.png; do [ -f "$f" ] && sips -Z 1400 "$f" >/dev/null; done
+          xcrun simctl shutdown all || true
+          cd /tmp/sbrig && rm -f shim.dylib && (ls shots/*.png >/dev/null 2>&1 && sips -Z 1400 shots/*.png >/dev/null || true)
           rm -rf /tmp/out && mkdir /tmp/out && cp -r /tmp/sbrig/* /tmp/out/ && cd /tmp/out && git init -q -b sim-results-${{ matrix.mac }} && git add -A
           git -c user.name=ci -c user.email=ci@localhost commit -qm "Simulator results of ${GITHUB_SHA}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" sim-results-${{ matrix.mac }}

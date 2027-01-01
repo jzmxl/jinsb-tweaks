@@ -77,6 +77,10 @@ static void make_context(void) {
     c[@"__send"] = ^JSValue *(JSValue *t, NSString *n, JSValue *a) { return send([JSContext currentContext], t, n, a); };
     c[@"__cls"] = ^JSValue *(NSString *n) { return obj_to_js((id)objc_getClass(n.UTF8String), gC); };
     c[@"__hook"] = ^BOOL(NSString *a, NSString *b, JSValue *f) { return hook(a, b, f); };
+    c[@"__always"] = ^JSValue *(NSString *cn, NSString *sn, int one) { Class k = objc_getClass(cn.UTF8String); SEL s = sel_registerName(sn.UTF8String); Method m = k ? class_getInstanceMethod(k, s) : NULL;
+        if (!m) { rl_log(@"[JS] always: %@ %@ does not exist", cn, sn); return nil; }
+        IMP o = method_getImplementation(m), n = imp_implementationWithBlock(^uintptr_t(id x) { return one; }); const char *ty = method_getTypeEncoding(m); class_replaceMethod(k, s, n, ty);
+        return [JSValue valueWithObject:^(BOOL on) { class_replaceMethod(k, s, on ? n : o, ty); } inContext:[JSContext currentContext]]; };
     c[@"__views"] = ^JSValue *(NSString *n) { JSValue *a = [JSValue valueWithNewArrayInContext:gC]; NSUInteger i = 0; for (id v in find(n)) a[i++] = obj_to_js(v, gC); return a; };
     c[@"__pref"] = ^JSValue *(NSString *k) { return obj_to_js(gPrefs[k], gC); };
     c[@"__onPrefs"] = ^(JSValue *f) { [gPF addObject:f]; };

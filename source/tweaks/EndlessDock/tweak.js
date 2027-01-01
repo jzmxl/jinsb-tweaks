@@ -38,6 +38,27 @@ function relayout(list) {
   list.layoutIconsNow();
 }
 
+// While an icon is dragged the list shows another model, with a gap for it.
+const countOf = list => Math.max(list.model().numberOfIcons(), list.displayedModel() ? list.displayedModel().numberOfIcons() : 0);
+
+// In edit mode SpringBoard can lay the icons out once more for the stock width, after everything here is done. So
+// the distance between the first two icons is looked at a moment later.
+let checking = false;
+function check(list, left) {
+  if (checking) return;
+  checking = true;
+  after(0.4, () => {
+    checking = false;
+    if (!on || !state || state.count < 2) return;
+    const icons = list.model().icons(), a = list.iconViewForIcon_(icons[0]), b = list.iconViewForIcon_(icons[1]);
+    if (!a || !b || Math.abs(Math.abs(b.center()[0] - a.center()[0]) - state.pitch) < 2) return;
+    log("icons", b.center()[0] - a.center()[0], "apart instead of", state.pitch, "- laid out again");
+    applying = true;
+    try { relayout(list); } finally { applying = false; }
+    if (left > 0) check(list, left - 1);
+  });
+}
+
 function makeScroller(host, list) {
   const scroller = cls("BSUIScrollView").alloc().initWithFrame_(host.bounds());
   scroller.setTag_(TAG);
@@ -74,7 +95,7 @@ function apply(dock) {
     const icon = list.iconImageSize()[0];
     const most = Math.max(normal, Math.floor(plate[2] / (icon + 4)));
     const shown = Math.max(3, Math.min(most, Math.round(Number(pref("shown")) || normal)));
-    const count = model.numberOfIcons();
+    const count = countOf(list);
     const columns = Math.max(count, shown);
 
     // The stock number of icons keeps the stock places. Any other number shares the glass evenly, so that no
@@ -96,6 +117,7 @@ function apply(dock) {
     const frameChanged = !same(list.frame(), wide);
     if (frameChanged) list.setFrame_(wide);
     if (columnsChanged || frameChanged) relayout(list);
+    if (columnsChanged || frameChanged || list.isEditing()) check(list, 3);
 
     // An icon was taken out while the dock was at its right end, or the icons moved closer together.
     const at = scroller.contentOffset();
@@ -169,6 +191,9 @@ function putBack(dock) {
   log("put back after a respring:", back, "of", saved.length - normal);
 }
 
+// The list has a limit of its own, the columns of its layout: full means that a dragged icon makes a folder.
+const roomy = always("SBDockIconListView", "allowsAddingIconCount:", 1);
+
 function applyAll() { for (const dock of views("SBDockView")) apply(dock); }
 
 // SpringBoard lays its dock out (start, rotation, another wallpaper ...) and gives the list its stock frame.
@@ -180,7 +205,7 @@ hook("SBDockIconListView", "setIconsNeedLayout", (self, orig) => {
   if (applying) return;
   const scroller = self.superview();
   if (!scroller || scroller.tag() !== TAG) return;
-  if (state && self.model().numberOfIcons() === state.count) { remember(self); return; }
+  if (state && countOf(self) === state.count) { remember(self); return; }
   let v = scroller.superview();
   while (v && !v.respondsToSelector_("dockListView")) v = v.superview();
   if (v) apply(v);
@@ -201,4 +226,4 @@ hook("BSUIScrollView", "_scrollViewDidEndDraggingWithDeceleration:", (self, orig
 for (const dock of views("SBDockView")) { try { putBack(dock); } catch (e) { log("put back:", String(e)); } }
 applyAll();
 onPrefs(applyAll);
-onSwitch(now => { on = now; applyAll(); });
+onSwitch(now => { on = now; roomy(now); applyAll(); });

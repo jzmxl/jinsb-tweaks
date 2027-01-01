@@ -55,13 +55,14 @@ final class DockTests: XCTestCase {
         check("icons stay exactly where they were", c0 == c1, c0 + " -> " + c1); shot("11-tweak-on")
         say("corners: " + js(L + "const H=S.superview(); [H._continuousCornerRadius(), H.layer().cornerRadius(), H.layer().maskedCorners(), H.respondsToSelector_('cornerConfiguration') ? H.cornerConfiguration() : 'none', S.gestureRecognizers()].map(String).join(' | ')"))
 
+        say("room: " + js(L + "[L.allowsAddingIconCount_(1), L.allowsAddingIconCount_(30), L.isFull(), L.maximumIconCount(), L.model().maxNumberOfIcons()].map(String).join(' ')"))
         // drag apps in by hand: past four
         for name in ["Photos", "Reminders", "Wallet", "Settings", "News"] {
             for _ in 0..<2 {
                 let before = count, icon = sb.icons[name].firstMatch; guard icon.exists else { say("no icon " + name); break }
                 let l = spot(Int(before) - 1); let f = icon.frame
                 at(f.midX, f.minY + 30).press(forDuration: 1.3, thenDragTo: at(min(l.x - 48, 380), l.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2)
-                if count == before + 1 { break }
+                if count == before + 1 || !sb.icons[name].firstMatch.exists { break }
             }
             say("dragged \(name): now \(count)  \(order.joined(separator: " "))"); shot("12-by-hand-\(Int(count))")
         }
@@ -82,7 +83,9 @@ final class DockTests: XCTestCase {
         var before = order; let n = before.count, a = spot(n - 1), b = spot(n - 4)
         at(a.x, a.y).press(forDuration: 1.3, thenDragTo: at(b.x - 47, b.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("25-reordered")
         check("rearranging inside the scrolled dock", order.count == n && order != before && Set(order) == Set(before), order.suffix(5).joined(separator: " ")); home(); home()
-        before = order; let o = spot(before.count - 2); at(o.x, o.y).press(forDuration: 1.3, thenDragTo: at(220, 480), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("26-dragged-out"); say("dragged out: " + look()); sleep(3); say("3 s later: " + look())
+        before = order; let o = spot(before.count - 2); at(o.x, o.y).press(forDuration: 1.3, thenDragTo: at(220, 480), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("26-dragged-out"); say("dragged out: " + look()); sleep(2); say("2 s later: " + look()); shot("26b-dragged-out")
+        let sp = abs(num(L + "const ic=L.model().icons(); L.iconViewForIcon_(ic[1]).center()[0]-L.iconViewForIcon_(ic[0]).center()[0]")); check("icons keep their distance after dragging one out", abs(sp - pitch) < 2, "\(sp) pitch \(pitch)")
+        if abs(sp - pitch) >= 2 { for c in ["L.layoutIconsNow()", "L.setNeedsLayout(); L.layoutIfNeeded()", "L.setIconsNeedLayout(); L.layoutIconsNow()", "L.setLayoutProvider_(L.layoutProvider()); L.layoutIconsNow()", "views('SBDockView')[0].setNeedsLayout(); views('SBDockView')[0].layoutIfNeeded()"] { js(L + c); sleep(1); say("  after " + c + ": " + look()) } }
         check("dragging an app out", order.count == before.count - 1, "\(before.count) -> \(order.count)"); home(); home()
         let e2 = num(L + "S.contentSize()[0]-S.bounds()[2]"); check("no empty space at the end afterwards", offset <= e2 + 1, "\(offset) of \(e2)")
 
