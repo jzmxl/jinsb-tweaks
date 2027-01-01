@@ -1,0 +1,20 @@
+first page shown: true
+badge set the way apps do: set
+start: started
+ok    no icon moved   [12 in place]  31s
+ok    Calendar   [2 events|-]  31s
+ok    an app without a badge keeps its name   [=|-]  31s
+ok    the dock keeps its badge   [|red]  31s
+ok    badge set the way apps do   [6 notifications|-]  31s
+  with second page: 4.1s, 161 hook calls, 226.5 ms; own 166 ms, worst 70 ms
+  badge inside: com.apple.shortcuts folder badge null
+  under the folder: 2 notifications
+  with open: 9.7s, 249 hook calls, 341.2 ms; own 267 ms, worst 70 ms
+  with opened: 15.8s, 251 hook calls, 342.2 ms; own 268 ms, worst 70 ms
+  inside: Shortcuts=2 notifications at 34,81, Passwords=name
+  with edit mode in the folder: 19.5s, 273 hook calls, 349.7 ms; own 273 ms, worst 70 ms
+  with edit mode off: 23.1s, 325 hook calls, 362.3 ms; own 283 ms, worst 70 ms
+  with closed: 26.7s, 347 hook calls, 386.2 ms; own 301 ms, worst 70 ms
+  with first page: 32.1s, 435 hook calls, 427.6 ms; own 322 ms, worst 70 ms
+ok    after the folder   [12 notifications|-]  75s
+restart without the tweak
