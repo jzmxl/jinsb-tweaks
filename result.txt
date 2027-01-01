@@ -1,0 +1,54 @@
+sim/apps/main.m:2:81: warning: 'atomic' attribute on property 'window' does not match the property inherited from 'UIWindowSceneDelegate' [-Wproperty-attribute-mismatch]
+    2 | @interface S : UIResponder <UIWindowSceneDelegate> @property (strong) UIWindow *window; @end
+      |                                                                                 ^
+/Applications/Xcode_27.1.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.1.sdk/System/Library/Frameworks/UIKit.framework/Headers/UIWindowScene.h:85:51: note: property declared here
+   85 | @property (nullable, nonatomic, strong) UIWindow *window;
+      |                                                   ^
+1 warning generated.
+20 apps installed
+stock places: 172.00 268.00 / 75.67 171.67 268.33 364.33
+started
+ok    four icons stay where they were   [at most 0.66 pt off]
+ok    two icons are where iOS has them
+icons 4 columns 5 frame -65,0,535,117 offset 0 pitch 96.0 first 75.7 visible 4 room 5 full false spacing 28,4.166666666666671 editing false
+ok    four again   [at most 0.66 pt off]
+ok    four icons: stock spacing
+icons 4 columns 5 frame -65,0,535,117 offset 0 pitch 96.0 first 75.7 visible 4 room 5 full false spacing 28,4.166666666666671 editing true
+icons 5 columns 6 frame -65,0,631,117 offset 0 pitch 96.0 first 75.7 visible 4 room 6 full false spacing 28,-10.266666666666662 editing true
+icons 5 columns 6 frame -65,0,631,117 offset 0 pitch 96.0 first 75.7 visible 4 room 6 full false spacing 28,-10.266666666666662 editing true
+ok    a fifth in edit mode: spacing
+undefined
+icons 14 columns 15 frame -65,0,1495,117 offset 0 pitch 96.0 first 75.7 visible 4 room 15 full false spacing 28,-47.38095238095237 editing true
+ok    fourteen in edit mode
+undefined
+ok    the last ones can be reached
+0
+icons 13 columns 14 frame -65,0,1399,117 offset 864 pitch 96.0 first -788.3 visible 4 room 14 full false spacing 28,-45.79487179487179 editing true
+ok    one taken out at the end in edit mode
+0
+ok    the dock lays itself out again in edit mode
+undefined
+icons 13 columns 14 frame -65,0,1399,117 offset 864 pitch 96.0 first -788.3 visible 4 room 14 full false spacing 28,-45.79487179487179 editing false
+ok    after edit mode
+undefined
+ok    a swipe stops on an icon
+undefined
+undefined
+ok    full pages
+undefined
+undefined
+icons 13 columns 14 frame -75,0,1204,117 offset 324 pitch 81.0 first -265.8 visible 5 room 14 full false spacing 13,28.22222222222223 editing false
+ok    five shown
+undefined
+ok    three shown
+undefined
+ok    four shown again
+undefined
+ok    switched off: stock places
+undefined
+ok    on again
+after a respring without the tweak: 4
+started
+ok    after a respring the dock is put back
+ok    and looks right
+ok    dark mode
