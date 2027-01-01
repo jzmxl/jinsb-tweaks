@@ -8,9 +8,11 @@ P="const C=cls('SBIconController').sharedInstance(), M=C.iconManager(), I=M.icon
  look=()=>'icons '+K.numberOfIcons()+' columns '+L.layout().layoutConfiguration().numberOfPortraitColumns()+' frame '+L.frame().map(Math.round)+' offset '+Math.round(S.contentOffset()[0])+' pitch '+pitch().toFixed(1)+' first '+x0().toFixed(1)+' visible '+on()+' room '+L.maximumIconCount()+' full '+L.isFull()+' spacing '+L.iconSpacing()+' editing '+L.isEditing(); "
 ask() { js "$P $1"; }
 want() { r=$(ask "$2"); if [ "$r" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1   [$r, wanted $3]"; bad=1; fi; }
-ask "'at the start: '+x0()"; A=$(ask "x0().toFixed(1)"); js "rigStart()"; sleep 1
-want "icons stay exactly where they were" "x0().toFixed(1)" "$A"
-ask "[1,2].forEach(put); look()"; sleep 1; shot i1-four; want "four icons: stock spacing" "pitch().toFixed(0)+' '+on()" "96 4"
+X="K.icons().map((_,i)=>L.convertPoint_toView_(L.centerForIconAtIndex_(i),null)[0].toFixed(2)).join(' ')"
+two=$(ask "$X"); ask "[1,2].forEach(put)" >/dev/null; sleep 2; four=$(ask "$X"); echo "stock places: $two / $four"
+js "rigStart()"; sleep 1; want "four icons stay exactly where they were" "$X" "$four"
+ask "K.removeIcon_(K.icons()[3]); K.removeIcon_(K.icons()[2])" >/dev/null; sleep 2; want "two icons are where iOS has them" "$X" "$two"
+ask "[1,2].forEach(put); look()"; sleep 1; want "four again" "$X" "$four"; shot i1-four; want "four icons: stock spacing" "pitch().toFixed(0)+' '+on()" "96 4"
 ask "M.setEditing_(true); look()"; sleep 1
 ask "put(3); look()"; sleep 2; ask "look()"; shot i2-five-editing; want "a fifth in edit mode: spacing" "pitch().toFixed(0)+' '+K.numberOfIcons()" "96 5"
 ask "[4,5,6,7,8,9,10,11,12].forEach(put)"; sleep 2; ask "look()"; want "fourteen in edit mode" "pitch().toFixed(0)+' '+K.numberOfIcons()+' '+on()" "96 14 4"

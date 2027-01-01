@@ -105,11 +105,14 @@ function apply(dock) {
     // The stock number of icons keeps the stock places. Any other number shares the glass evenly, so that no
     // neighbour looks in from the side. SpringBoard rounds the gap down to a pixel, so the same is done here.
     const pixel = v => Math.floor(v * device.scale + 0.001) / device.scale;
-    const space = pixel(shown === normal ? (frame[2] - insets[1] - insets[3] - normal * icon) / (normal - 1) : plate[2] / shown - icon);
+    if (!stockSpacing) stockSpacing = list.iconSpacing();
+    const roomFor = (frame[2] - insets[1] - insets[3] - normal * icon) / (normal - 1);
+    const space = pixel(shown === normal ? roomFor : plate[2] / shown - icon);
     const pitch = icon + space, extra = (columns - spare - shown) * pitch;
-    const middle = shown === normal ? frame[0] + frame[2] / 2 : plate[2] / 2;
-    const first = middle - (shown * pitch - space) / 2;   // the first icon's left edge in the glass
-    const wide = [first - insets[1] - spare * pitch / 2, frame[1], insets[1] + insets[3] + icon + (columns - 1) * pitch, frame[3]];
+    const first = shown === normal ? frame[0] + insets[1] : (plate[2] - shown * pitch + space) / 2;    // the first icon's left edge in the glass
+    let wide = [first - insets[1] - spare * pitch / 2, frame[1], insets[1] + insets[3] + icon + (columns - 1) * pitch, frame[3]];
+    let between = space;
+    if (shown === normal && !spare) { wide = frame; between = roomFor; }           // not full: all as SpringBoard has it
 
     if (!same(scroller.frame(), plate)) scroller.setFrame_(plate);
     const size = [plate[2] + extra, plate[3]];
@@ -119,10 +122,9 @@ function apply(dock) {
     scroller.setDecelerationRate_(pref("scroll") === "Free" ? 0.998 : 0.99);
 
     wanted = wide;
-    if (!stockSpacing) stockSpacing = list.iconSpacing();
-    const spacingChanged = !near(list.iconSpacing()[0] * 10, space * 10);
-    gap = space;
-    if (spacingChanged) list.setIconSpacing_([space, stockSpacing[1]]);
+    const spacingChanged = !near(list.iconSpacing()[0] * 10, between * 10);
+    gap = between;
+    if (spacingChanged) list.setIconSpacing_([between, stockSpacing[1]]);
     const columnsChanged = config.numberOfPortraitColumns() !== columns;
     if (columnsChanged) config.setNumberOfPortraitColumns_(columns);
     const frameChanged = !same(list.frame(), wide);

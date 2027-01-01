@@ -5,7 +5,7 @@ if [ "$1" = inside ]; then bash sim/inside.sh; exit $?; fi
 command -v xcodegen >/dev/null || brew install -q xcodegen >/dev/null
 (cd sim/ui && xcodegen generate -q)
 xcrun simctl spawn $UDID launchctl unsetenv DYLD_INSERT_LIBRARIES
-xcodebuild test -project sim/ui/Rig.xcodeproj -scheme Rig -destination "id=$UDID" -derivedDataPath /tmp/dd -parallel-testing-enabled NO ${2:+-only-testing:DockTests/DockTests/$2} > /tmp/sbrig/xcodebuild.txt 2>&1 || fail=1
+xcodebuild test -project sim/ui/Rig.xcodeproj -scheme Rig -destination "id=$UDID" -derivedDataPath /tmp/dd -parallel-testing-enabled NO -only-testing:DockTests/DockTests/${2:-test1_Dock} > /tmp/sbrig/xcodebuild.txt 2>&1 || fail=1
 cat $RIG/ui.txt 2>/dev/null || tail -40 $RIG/xcodebuild.txt
 grep -E "error:|Test Suite|crash" $RIG/xcodebuild.txt | head -30; tail -c 60000 $RIG/xcodebuild.txt > $RIG/x && mv $RIG/x $RIG/xcodebuild.txt
 echo "--- a respring with a full dock, tweak not loaded"

@@ -42,7 +42,8 @@ function world({ icons, prefs, saved = null, page = [], dock = [0, 821.667, 440,
   Object.assign(list, { isVertical: () => false, isEditing: () => false, centerForIconAtIndex_: i => [list.at[i] + icon / 2, 58], sp: [(440 - 2 * inset - 4 * icon) / 3, 0], iconSpacing() { return [...this.sp]; }, setIconSpacing_(v) { this.sp = [...v]; }, displayedModel: () => wrap(model), iconViewForIcon_: i => wrap(Object.assign(new V('UIView', [0,0,icon,icon]), { center: () => [list.at[model.ic.indexOf(i.__raw)] + icon / 2, 58] })), model: () => wrap(model), layout: () => wrap(layout), iconImageSize: () => [icon, icon], layoutIconsNow() { this.at = place(); }, setIconsNeedLayout() { } });
   Object.assign(dv, { dockListView: () => wrap(list), dockListViewFrame: () => [...stockFrame], backgroundView: () => wrap(back), layoutSubviews() { call(list, 'setFrame:', [[...stockFrame]]); const g = (440 - 2 * inset - config.n * icon) / (config.n - 1); call(list, 'setIconSpacing:', [[g, g]]); list.at = place(); } });
   // as iOS 26.5 and 27.0 do it: the gap is kept, and worked out for the stock width when the dock is laid out
-  function place() { const s = Math.floor(list.sp[0] * 3 + 0.001) / 3, from = (list.f[2] - model.k * icon - (model.k - 1) * s) / 2; return Array.from({ length: model.k }, (_, i) => i < config.n ? from + i * (icon + s) : null); }
+  function place() { // centred with the unrounded gap, the icons a rounded one apart
+ const s = Math.floor(list.sp[0] * 3 + 0.001) / 3, from = inset + (config.n - model.k) * (icon + list.sp[0]) / 2; return Array.from({ length: model.k }, (_, i) => i < config.n ? from + i * (icon + s) : null); }
   dv.subs = [back]; back.subs = [list]; back.sup = dv; list.sup = back; list.at = place();
   const cache = new Map();
   function call(o, sel, args) { const js = sel.replace(/:/g, "_"); const run = (...a) => o[js](...(a.length ? a : args)); const h = hooks[o.c + " " + sel]; return h ? h(wrap(o), run, ...args) : run(); }
