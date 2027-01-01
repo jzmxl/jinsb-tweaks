@@ -28,7 +28,7 @@ function readOwn() {
 // What is written under an icon with this badge; null: its name.
 function wordsFor(icon, badge) {
   if (badge === null || badge === undefined || badge === "" || badge === 0 || badge === "0") return null;
-  const id = String(icon.applicationBundleID() || ""), name = String(icon.displayName() || "").trim();
+  const id = String(icon.uniqueIdentifier() || ""), name = String(icon.displayName() || "").trim();
   let word = own[name.toLowerCase()] || own[id.toLowerCase()] || (pref("builtin") && WORDS[id]) || String(pref("word") || "").trim() || "notification";
   const text = String(badge).trim(), n = Number(text.replace(/[^0-9]/g, "")), counted = /^[0-9.,\s]+$/.test(text);
   let words;
@@ -72,9 +72,9 @@ function hueOf(view, icon) {
     const average = image.respondsToSelector_("pui_averageColor") ? image.pui_averageColor() : null;
     let colour = average ? parts(average) : null;
     if ((!colour || spread(colour) < 0.08) && image.respondsToSelector_("_lp_dominantColors")) {
-      // a white icon with a red heart: on average nearly grey, so the strongest of its main colours counts
-      const main = (image._lp_dominantColors() || []).map(parts).sort((a, b) => spread(b) - spread(a))[0];
-      if (main && spread(main) > 0.25) colour = main;
+      // a white icon with a red heart: on average nearly grey, so the first strong one of its main colours counts
+      const main = (image._lp_dominantColors() || []).map(parts).find(c => spread(c) > 0.3);
+      if (main) colour = main;
     }
     if (!colour) return -1;
     return hues[key] = spread(colour) < 0.03 ? -1 : hueFrom(colour);
@@ -132,7 +132,7 @@ const later = new Map();
 function recheck() { const all = [...later.values()]; later.clear(); for (const view of all) dress(view); }
 function write(view, icon, host, tag, words) {
   const label = ourLabel(host, tag), { fill, text } = coloursFor(view, icon), icons = view.iconImageSize()[0];
-  let font = view.displayedLabelFont();
+  let font = view.displayedLabelFont() || cls("UIFont").systemFontOfSize_weight_(12, 0.23);      // none in the dock; medium
   if (tag === DOCK && font.pointSize() > 12) font = font.fontWithSize_(12);      // what fits between icon and glass
   label.setFont_(font);
   label.setText_(words);

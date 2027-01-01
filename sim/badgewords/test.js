@@ -54,7 +54,7 @@ const folder = "const v=views('SBIconView').find(v=>v.icon()&&v.icon().isFolderI
 function folders(tag) {
   const T = Date.now(), lap = n => say("  " + tag + " " + n + ": " + ((Date.now() - T) / 1000).toFixed(1) + "s, " + js("rigStats()"));
   first(); second(); lap("second page"); say("  badge inside: " + js(folder + "const id=String(v.icon().folder().lists()[0].icons()[0].uniqueIdentifier()); cls('SBApplicationController').sharedInstance().applicationWithBundleIdentifier_(id).setBadgeValue_(2); id+' folder badge '+v.icon().badgeNumberOrString()")); nap(1);
-  js(folder + "v.icon().setOverrideBadgeNumberOrString_(2)"); nap(1); say("  under the folder: " + js(folder + "const o=v.labelView().viewWithTag_(741002); o&&!o.isHidden()?o.text():'its name'")); shot("60-" + tag + "-folder");
+  js(folder + "v.icon().setOverrideBadgeNumberOrString_(2)"); nap(1); say("  under the folder: " + js(folder + "const o=v.labelView().viewWithTag_(741002); const t=o&&!o.isHidden()?o.text():'its name'; t")); shot("60-" + tag + "-folder");
   js(MAN + folder + "man.iconTapped_(v); 'asked'"); lap("open"); nap(4); shot("61-" + tag + "-folder-open"); lap("opened");
   say("  inside: " + js("const mid=(v,o)=>{const c=o.superview().convertPoint_toView_(o.center(),v); return ' at '+c.map(Math.round)}; views('SBIconView').filter(v=>/Folder/.test(String(v.location()))).map(v=>{const h=v.labelView(),o=h&&h.viewWithTag_(741002); return v.icon().displayName()+'='+(o&&!o.isHidden()?o.text()+mid(v,o):'name')}).join(', ')"));
   js(MAN + "man.setEditing_(true); 'asked'"); nap(3); lap("edit mode in the folder"); shot("62-" + tag + "-folder-edit"); js(MAN + "man.setEditing_(false); 'asked'"); nap(2); lap("edit mode off"); js(MAN + "man.closeFolderAnimated_withCompletion_(true, null); 'asked'"); nap(3); lap("closed"); first(); lap("first page"); shot("63-" + tag + "-after");
@@ -62,4 +62,5 @@ function folders(tag) {
 if (dead > 2) say("no folder test: SpringBoard did not answer"); else folders("with"); is("after the folder", A + "news", "12 notifications|-");
 say("restart without the tweak"); dead = 0; spawnSync("bash", ["-c", ". sim/rig.sh; sb_restart"], { timeout: 150000 }); nap(5); folders("without");
 }
+const errors = fs.readFileSync(R + "log.txt", "utf8").split("\n").filter(l => /JS ERROR|CRASH|no colour|does not exist|not supported/.test(l)); check("no errors", !errors.length, errors.length + "");
 say("log:\n  " + fs.readFileSync(R + "log.txt", "utf8").split("\n").filter(l => /ERROR|CRASH|no colour|not exist|SHIM|JS/.test(l)).slice(0, 25).join("\n  ")); say(bad ? bad + " FAILED" : "all passed"); process.exit(bad ? 1 : 0);
