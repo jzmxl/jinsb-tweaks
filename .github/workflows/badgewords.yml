@@ -8,7 +8,7 @@ permissions:
 concurrency: { group: badgewords, cancel-in-progress: true }
 jobs:
   sim:
-    strategy: { fail-fast: false, matrix: { mac: [xcode-27] } }
+    strategy: { fail-fast: false, matrix: { mac: [xcode-27], part: [main, folders] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
@@ -36,12 +36,4 @@ jobs:
           sb_restart
       - name: Test
         timeout-minutes: 28
-        run: bash sim/badgewords/run.sh 2>&1 | tee /tmp/sbrig/result.txt; exit ${PIPESTATUS[0]}
-      - name: Hand the results over
-        if: always()
-        run: |
-          cp ~/Library/Logs/DiagnosticReports/SpringBoard* /tmp/sbrig/ 2>/dev/null || true
-          cd /tmp/sbrig && rm -f shim.dylib && for f in shots/*.png; do [ -f "$f" ] && sips -Z 1400 "$f" >/dev/null; done
-          rm -rf /tmp/out && mkdir /tmp/out && cp -r /tmp/sbrig/* /tmp/out/ && cd /tmp/out && git init -q -b sim-results-badgewords && git add -A
-          git -c user.name=ci -c user.email=ci@localhost commit -qm "Simulator results of ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" sim-results-badgewords
+        run: bash sim/badgewords/run.sh ${{ matrix.part }} 2>&1 | tee /tmp/sbrig/result.txt; exit ${PIPESTATUS[0]}

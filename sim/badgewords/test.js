@@ -20,12 +20,12 @@ let P = [100, 101];
 const turn = i => { js(MAN + `man.rootFolderController().setCurrentPageIndex_animated_(${i}, false)`); nap(1.5); }, sees = id => under(id) !== "no view";
 const first = () => { home(); if (!sees(A + "mobilecal")) { home(); if (!sees(A + "mobilecal")) turn(P[0]); } }, second = () => turn(P[1]);
 
-say("paging: " + js(MAN + "rigMethods('SBRootFolderController','ageIndex|pushFolder|openFolder|closeFolder|popFolder')+rigMethods('SBHIconManager','iconTapped|olderIcon|closeFolder')"));
-js(MAN + "man.setEditing_(false)"); first(); for (const i of [101, 1, 100, 2, 102]) { turn(i); if (sees(A + "reminders")) { P[1] = i; break; } } first(); say("second page is number " + P[1] + "; first page shown: " + sees(A + "mobilecal"));
+js(MAN + "man.setEditing_(false)"); P[1] = 102; first(); say("first page shown: " + sees(A + "mobilecal"));
 for (const [id, n] of [["mobilecal", 2], ["Preferences", 1], ["reminders", 5], ["news", 12], ["Health", 1], ["DocumentsApp", 128], ["MobileSMS", 3], ["Maps", 4]]) badge(A + id, n);
 say("badge set the way apps do: " + real(A + "Passbook", 6)); nap(1); shot("10-before"); const p0 = places();
 say("start: " + js("rigStart()")); nap(1); shot("11-pills"); check("no icon moved", p0 === places() && p0.length > 200);
 is("Calendar", A + "mobilecal", "2 events|-"); is("an app without a badge keeps its name", A + "mobileslideshow", "=|-"); is("the dock keeps its badge", A + "MobileSMS", "|red"); is("badge set the way apps do", A + "Passbook", "6 notifications|-");
+if (process.argv[2] !== "folders") {
 second(); is("second page", A + "reminders", "5 reminders|-"); is("long words", A + "DocumentsApp", "128 notifications|-"); shot("12-page-2");
 first();
 say("colours:\n  " + js(ALL + "all.filter(v=>v.labelView()&&v.labelView().viewWithTag_(741002)).map(v=>v.icon().displayName()+' '+v.labelView().viewWithTag_(741002).backgroundColor()+' '+v.labelView().viewWithTag_(741002).frame().map(x=>Math.round(x*10)/10)).join('\\n  ')"));
@@ -44,6 +44,7 @@ js("rigDie()"); nap(1); shot("42-jinsb-closed"); is("jinsb closed: name and red 
 say("start again: " + js("rigStart()")); nap(1); is("jinsb opened again", A + "news", "12 notifications|-");
 sim(["launch", U, A + "Preferences"]); nap(4); shot("50-app-open"); first(); is("back from an app", A + "Preferences", "1 alert|-"); shot("51-back");
 say(sim(["ui", U, "appearance", "dark"])); nap(5); shot("52-dark"); is("dark mode", A + "news", "12 notifications|-");
+} else {
 sim(["ui", U, "appearance", "light"]); nap(3);
 
 // folders and edit mode, with the tweak and then without it: a stall must not come from the tweak
@@ -58,4 +59,5 @@ function folders(tag) {
 }
 if (dead > 2) say("no folder test: SpringBoard did not answer"); else folders("with"); is("after the folder", A + "news", "12 notifications|-");
 say("restart without the tweak"); dead = 0; spawnSync("bash", ["-c", ". sim/rig.sh; sb_restart"], { timeout: 150000 }); nap(5); folders("without");
+}
 say("log:\n  " + fs.readFileSync(R + "log.txt", "utf8").split("\n").filter(l => /ERROR|CRASH|no colour|not exist|SHIM|JS/.test(l)).slice(0, 25).join("\n  ")); say(bad ? bad + " FAILED" : "all passed"); process.exit(bad ? 1 : 0);
