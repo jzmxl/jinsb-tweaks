@@ -12,6 +12,7 @@ const TAG = 741001;              // marks our scroll view, also one that an earl
 const KEY = "com.jzmxl.endlessdock.icons";      // SpringBoard's settings: what was in the dock
 const stock = {};                // layout configuration -> its own column count
 let on = true, applying = false, waiting = false;
+let wanted = null;               // the list's frame in the scroll view
 let state = null;                // what apply() set last: { count, extra, pitch, shown }
 
 const near = (a, b) => Math.abs(a - b) < 0.5;
@@ -41,8 +42,7 @@ function relayout(list) {
 // While an icon is dragged the list shows another model, with a gap for it.
 const countOf = list => Math.max(list.model().numberOfIcons(), list.displayedModel() ? list.displayedModel().numberOfIcons() : 0);
 
-// In edit mode SpringBoard can lay the icons out once more for the stock width, after everything here is done. So
-// the distance between the first two icons is looked at a moment later.
+// If the icons ended up at another distance (metrics that SpringBoard kept from before), lay them out once more.
 let checking = false;
 function check(list, left) {
   if (checking) return;
@@ -50,9 +50,9 @@ function check(list, left) {
   after(0.4, () => {
     checking = false;
     if (!on || !state || state.count < 2) return;
-    const icons = list.model().icons(), a = list.iconViewForIcon_(icons[0]), b = list.iconViewForIcon_(icons[1]);
-    if (!a || !b || Math.abs(Math.abs(b.center()[0] - a.center()[0]) - state.pitch) < 2) return;
-    log("icons", b.center()[0] - a.center()[0], "apart instead of", state.pitch, "- laid out again");
+    const apart = Math.abs(list.centerForIconAtIndex_(1)[0] - list.centerForIconAtIndex_(0)[0]);
+    if (Math.abs(apart - state.pitch) < 2) return;
+    log("icons", apart, "apart instead of", state.pitch, "- spacing", list.iconSpacing(), "effective", list.effectiveIconSpacing());
     applying = true;
     try { relayout(list); } finally { applying = false; }
     if (left > 0) check(list, left - 1);
@@ -96,14 +96,17 @@ function apply(dock) {
     const most = Math.max(normal, Math.floor(plate[2] / (icon + 4)));
     const shown = Math.max(3, Math.min(most, Math.round(Number(pref("shown")) || normal)));
     const count = countOf(list);
-    const columns = Math.max(count, shown);
+    // One column stays free, or a full dock turns a dragged icon into a folder. SpringBoard centres the icons in
+    // their columns, so the free one moves them by half a pitch; the frame takes that back.
+    const spare = count >= shown ? 1 : 0;
+    const columns = Math.max(count, shown) + spare;
 
     // The stock number of icons keeps the stock places. Any other number shares the glass evenly, so that no
     // neighbour looks in from the side.
     let pitch = (frame[2] - insets[1] - insets[3] - icon) / (normal - 1), left = frame[0];
     if (shown !== normal) { pitch = plate[2] / shown; left = (pitch - icon) / 2 - insets[1]; }
-    const extra = (columns - shown) * pitch;
-    const wide = [left, frame[1], insets[1] + insets[3] + icon + (columns - 1) * pitch, frame[3]];
+    const extra = (columns - spare - shown) * pitch;
+    const wide = [left - spare * pitch / 2, frame[1], insets[1] + insets[3] + icon + (columns - 1) * pitch, frame[3]];
 
     if (!same(scroller.frame(), plate)) scroller.setFrame_(plate);
     const size = [plate[2] + extra, plate[3]];
@@ -112,6 +115,7 @@ function apply(dock) {
     scroller.setScrollEnabled_(extra > 0);
     scroller.setDecelerationRate_(pref("scroll") === "Free" ? 0.998 : 0.99);
 
+    wanted = wide;
     const columnsChanged = config.numberOfPortraitColumns() !== columns;
     if (columnsChanged) config.setNumberOfPortraitColumns_(columns);
     const frameChanged = !same(list.frame(), wide);
@@ -139,6 +143,7 @@ function restore(dock, list) {
   const scroller = scrollerOf(dock);
   if (!scroller) return;
   const { config, columns } = configOf(list);
+  wanted = null;
   config.setNumberOfPortraitColumns_(columns);
   scroller.superview().insertSubview_aboveSubview_(list, scroller);
   scroller.removeFromSuperview();
@@ -198,6 +203,12 @@ function applyAll() { for (const dock of views("SBDockView")) apply(dock); }
 
 // SpringBoard lays its dock out (start, rotation, another wallpaper ...) and gives the list its stock frame.
 hook("SBDockView", "layoutSubviews", (self, orig) => { orig(); apply(self); });
+
+// It must not be stock even for a moment: with so many columns SpringBoard would work out a tiny spacing and keep it.
+hook("SBDockIconListView", "setFrame:", (self, orig, frame) => {
+  const scroller = on && wanted ? self.superview() : null;
+  orig(scroller && scroller.tag() === TAG ? wanted : frame);
+});
 
 // An icon came, went or moved. The list view of the dock is asked for a layout then.
 hook("SBDockIconListView", "setIconsNeedLayout", (self, orig) => {

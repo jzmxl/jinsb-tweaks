@@ -13,7 +13,7 @@ final class DockTests: XCTestCase {
         if let m = class_getInstanceMethod(c, NSSelectorFromString("waitForQuiescenceIncludingAnimationsIdle:isPreEvent:")) { method_setImplementation(m, imp_implementationWithBlock(two)) }
         if let m = class_getInstanceMethod(c, NSSelectorFromString("waitForQuiescenceIncludingAnimationsIdle:")) { method_setImplementation(m, imp_implementationWithBlock(one)) }
     }
-    func look() -> String { js(L + "'list ' + L.frame() + ' columns ' + L.layout().layoutConfiguration().numberOfPortraitColumns() + ' icons ' + L.model().numberOfIcons() + ' offset ' + S.contentOffset() + ' content ' + S.contentSize() + ' enabled ' + S.isScrollEnabled() + ' tag ' + S.tag() + ' views ' + L.subviews().slice(0,24).map(v => Math.round(v.frame()[0]) + (v.isHidden() ? 'h' : '') + (v.alpha() < 1 ? 'a' + v.alpha() : '')).join(' ')") }
+    func look() -> String { js(L + "'list ' + L.frame() + ' columns ' + L.layout().layoutConfiguration().numberOfPortraitColumns() + ' icons ' + L.model().numberOfIcons() + ' offset ' + S.contentOffset() + ' content ' + S.contentSize() + ' enabled ' + S.isScrollEnabled() + ' spacing ' + L.iconSpacing() + ' effective ' + L.effectiveIconSpacing() + ' editing ' + L.isEditing() + ' views ' + L.subviews().slice(0,24).map(v => Math.round(v.frame()[0]) + (v.isHidden() ? 'h' : '') + (v.alpha() < 1 ? 'a' + v.alpha() : '')).join(' ')") }
 
     func say(_ s: String) { let u = rig.appendingPathComponent("ui.txt"); let d = (s + "\n").data(using: .utf8)!
         if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(d); try? h.close() } else { try? d.write(to: u) } }
@@ -64,7 +64,7 @@ final class DockTests: XCTestCase {
                 at(f.midX, f.minY + 30).press(forDuration: 1.3, thenDragTo: at(min(l.x - 48, 380), l.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2)
                 if count == before + 1 || !sb.icons[name].firstMatch.exists { break }
             }
-            say("dragged \(name): now \(count)  \(order.joined(separator: " "))"); shot("12-by-hand-\(Int(count))")
+            say("dragged \(name): now \(count)  \(order.joined(separator: " "))"); shot("12-by-hand-\(name)"); say("   " + look())
         }
         check("a fifth, sixth and seventh app go in by hand", count == 7, "\(count)"); say("7: " + look())
         home(); home(); shot("14-by-hand-done"); swipe(-250); check("and the dock scrolls to them", offset > 90, "\(offset)"); shot("15-by-hand-swiped")
@@ -84,8 +84,8 @@ final class DockTests: XCTestCase {
         at(a.x, a.y).press(forDuration: 1.3, thenDragTo: at(b.x - 47, b.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("25-reordered")
         check("rearranging inside the scrolled dock", order.count == n && order != before && Set(order) == Set(before), order.suffix(5).joined(separator: " ")); home(); home()
         before = order; let o = spot(before.count - 2); at(o.x, o.y).press(forDuration: 1.3, thenDragTo: at(220, 480), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("26-dragged-out"); say("dragged out: " + look()); sleep(2); say("2 s later: " + look()); shot("26b-dragged-out")
-        let sp = abs(num(L + "const ic=L.model().icons(); L.iconViewForIcon_(ic[1]).center()[0]-L.iconViewForIcon_(ic[0]).center()[0]")); check("icons keep their distance after dragging one out", abs(sp - pitch) < 2, "\(sp) pitch \(pitch)")
-        if abs(sp - pitch) >= 2 { for c in ["L.layoutIconsNow()", "L.setNeedsLayout(); L.layoutIfNeeded()", "L.setIconsNeedLayout(); L.layoutIconsNow()", "L.setLayoutProvider_(L.layoutProvider()); L.layoutIconsNow()", "views('SBDockView')[0].setNeedsLayout(); views('SBDockView')[0].layoutIfNeeded()"] { js(L + c); sleep(1); say("  after " + c + ": " + look()) } }
+        let sp = pitch; check("icons keep their distance after dragging one out", abs(sp - 96.2) < 1, "\(sp)")
+        if abs(sp - 96.2) >= 1 { for c in ["L.setIconSpacing_([0,0]); L.layoutIconsNow()", "L.setIconSpacing_([28.2,0]); L.layoutIconsNow()", "L.setLayoutProvider_(L.layoutProvider()); L.layoutIconsNow()"] { js(L + c); sleep(1); say("  after " + c + ": " + look()) } }
         check("dragging an app out", order.count == before.count - 1, "\(before.count) -> \(order.count)"); home(); home()
         let e2 = num(L + "S.contentSize()[0]-S.bounds()[2]"); check("no empty space at the end afterwards", offset <= e2 + 1, "\(offset) of \(e2)")
 

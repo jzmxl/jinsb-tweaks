@@ -1,11 +1,11 @@
 name: Simulator test
 on:
   push:
-    paths: ["source/**", "sim/**", ".github/workflows/simulator.yml"]
+    paths: ["source/tweaks/EndlessDock/**", "sim/*", "sim/ui/**", "sim/apps/**", ".github/workflows/simulator.yml"]
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: { group: sim, cancel-in-progress: true }
+concurrency: { group: endlessdock, cancel-in-progress: true }
 jobs:
   sim:
     strategy: { fail-fast: false, matrix: { mac: [xcode-27, macos-26] } }
@@ -35,7 +35,7 @@ jobs:
           xcrun simctl spawn $UDID launchctl list | grep -i springboard || true
           sb_restart
       - name: Test
-        run: bash sim/run.sh 2>&1 | tee /tmp/sbrig/result.txt; exit ${PIPESTATUS[0]}
+        run: bash sim/run.sh ${{ matrix.mac == 'xcode-27' && 'inside' || '' }} 2>&1 | tee /tmp/sbrig/result.txt; exit ${PIPESTATUS[0]}
       - name: Hand the results over
         if: always()
         run: |

@@ -52,9 +52,11 @@ static BOOL hook(NSString *cn, NSString *sn, JSValue *fn) {
     Class k = objc_getClass(cn.UTF8String); SEL s = sel_registerName(sn.UTF8String); Method m = k ? class_getInstanceMethod(k, s) : NULL;
     if (!m) { rl_log(@"[JS] hook: -[%@ %@] does not exist", cn, sn); return NO; }
     IMP o = method_getImplementation(m); const char *ty = method_getTypeEncoding(m); IMP n = NULL; [gKeep addObject:fn];
-    char rt[8]; method_getReturnType(m, rt, 8); char at[8] = ""; unsigned na = method_getNumberOfArguments(m); if (na == 3) method_getArgumentType(m, 2, at, 8);
+    char rt[8]; method_getReturnType(m, rt, 8); char at[64] = ""; unsigned na = method_getNumberOfArguments(m); if (na == 3) method_getArgumentType(m, 2, at, 64);
     if (*rt == 'v' && na == 2) n = imp_implementationWithBlock(^(id x) { if (!gActive) { ((void (*)(id, SEL))o)(x, s); return; } run_hook(fn, x, @[], ^{ ((void (*)(id, SEL))o)(x, s); }, sn); });
     else if (*rt == 'v' && na == 3 && *at == 'B') n = imp_implementationWithBlock(^(id x, BOOL b) { if (!gActive) { ((void (*)(id, SEL, BOOL))o)(x, s, b); return; } run_hook(fn, x, @[@(b)], ^{ ((void (*)(id, SEL, BOOL))o)(x, s, b); }, sn); });
+    else if (*rt == 'v' && na == 3 && !strncmp(at, "{CGRect", 7)) n = imp_implementationWithBlock(^(id x, CGRect f) { void (*of)(id, SEL, CGRect) = (void *)o; if (!gActive) { of(x, s, f); return; } __block BOOL called = NO;
+        run_hook(fn, x, @[@[@(f.origin.x), @(f.origin.y), @(f.size.width), @(f.size.height)]], ^{ JSValue *g = [JSContext currentArguments].firstObject; called = YES; of(x, s, g ? CGRectMake([g[0] toDouble], [g[1] toDouble], [g[2] toDouble], [g[3] toDouble]) : f); }, sn); if (!called) of(x, s, f); });
     else { rl_log(@"[SHIM] hook of %@ (%s) is not supported here", sn, ty); return NO; }
     class_replaceMethod(k, s, n, ty); return YES;
 }

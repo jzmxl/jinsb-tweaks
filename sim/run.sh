@@ -1,6 +1,7 @@
 #!/bin/bash
 . sim/rig.sh; exec 2>&1; fail=0
 bash sim/apps/install.sh || exit 1
+if [ "$1" = inside ]; then bash sim/inside.sh; exit $?; fi
 command -v xcodegen >/dev/null || brew install -q xcodegen >/dev/null
 (cd sim/ui && xcodegen generate -q)
 xcrun simctl spawn $UDID launchctl unsetenv DYLD_INSERT_LIBRARIES
