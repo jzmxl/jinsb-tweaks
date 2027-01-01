@@ -1,0 +1,24 @@
+first page shown: true
+badge set the way apps do: set
+start: started
+ok    no icon moved   [12 in place]  23s
+ok    Calendar   [2 events|-]  23s
+ok    an app without a badge keeps its name   [=|-]  24s
+ok    the dock keeps its badge   [|red]  24s
+ok    badge set the way apps do   [6 notifications|-]  24s
+  with second page: 3.8s, 149 hook calls, 211.8 ms; own 149 ms, worst 70 ms
+  badge inside: com.apple.shortcuts folder badge null
+  under the folder: 2 notifications
+  with open: 8.9s, 237 hook calls, 315.7 ms; own 233 ms, worst 70 ms
+  with opened: 14.5s, 239 hook calls, 317.4 ms; own 235 ms, worst 70 ms
+  inside: Shortcuts=2 notifications at 34,81, Passwords=name
+  with edit mode in the folder: 18.5s, 261 hook calls, 325.4 ms; own 240 ms, worst 70 ms
+  with edit mode off: 22.2s, 313 hook calls, 331.5 ms; own 245 ms, worst 70 ms
+  with closed: 26.3s, 335 hook calls, 473.9 ms; own 380 ms, worst 124 ms
+  with first page: 32.6s, 423 hook calls, 1984.2 ms; own 1874 ms, worst 1468 ms
+simctl io: Error: spawnSync xcrun ETIMEDOUT
+picture 63-with-after from inside: saved
+ok    after the folder   [12 notifications|-]  219s
+restart without the tweak
+  without second page: 11.6s, 0 hook calls, 0.0 ms; own 0 ms, worst 0 ms
+  badge inside: com.apple.shortcuts folder badge null

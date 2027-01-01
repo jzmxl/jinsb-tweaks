@@ -1,0 +1,4 @@
+371.94 [SHIM] in SpringBoard, pid 2640
+378.57 [SHIM] ready
+624.65 [SHIM] in SpringBoard, pid 7429
+635.06 [SHIM] ready

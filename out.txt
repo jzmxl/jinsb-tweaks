@@ -1,0 +1,1 @@
+com.apple.shortcuts folder badge null
