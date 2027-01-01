@@ -24,6 +24,8 @@ const first = (fromApp) => { if (fromApp) home(); turn(P[0]); }, second = () => 
 js(MAN + "man.setEditing_(false)"); first(); say("first page shown: " + sees(A + "mobilecal"));
 for (const [id, n] of [["mobilecal", 2], ["Preferences", 1], ["reminders", 5], ["news", 12], ["Health", 1], ["DocumentsApp", 128], ["MobileSMS", 3], ["Maps", 4]]) badge(A + id, n);
 say("badge set the way apps do: " + real(A + "Passbook", 6)); nap(1); shot("10-before"); const p0 = places();
+// the tweak's own time in a hook, without what iOS does in the original method
+js("globalThis.rigOwn={n:0,ms:0,worst:0}; globalThis.hook=(c,x,f)=>__hook(c,x,(self,orig,...a)=>{ const t=Date.now(); let ios=0; const o=(...b)=>{ const u=Date.now(); try { return orig(...b); } finally { ios+=Date.now()-u; } }; try { return f(self,o,...a); } finally { const m=Date.now()-t-ios; rigOwn.n++; rigOwn.ms+=m; rigOwn.worst=Math.max(rigOwn.worst,m); } }); 0");
 say("start: " + js("rigStart()")); nap(1); shot("11-pills"); still("no icon moved");
 is("Calendar", A + "mobilecal", "2 events|-"); is("an app without a badge keeps its name", A + "mobileslideshow", "=|-"); is("the dock keeps its badge", A + "MobileSMS", "|red"); is("badge set the way apps do", A + "Passbook", "6 notifications|-");
 if (!/folders/.test(process.argv[2])) {
@@ -34,7 +36,7 @@ say("colours:\n  " + js(ALL + "all.filter(v=>v.labelView()&&v.labelView().viewWi
 
 real(A + "Passbook", 7); nap(1); is("a badge counts up", A + "Passbook", "7 notifications|-"); real(A + "Passbook", 0); nap(1); is("read: the name is back", A + "Passbook", "=|-"); real(A + "Passbook", 1); nap(1); is("a first badge", A + "Passbook", "1 notification|-");
 say("edit mode: " + js(MAN + "man.setEditing_(true); man.isEditing()")); nap(2); shot("22-edit"); is("in edit mode", A + "Preferences", "1 alert|-"); js(MAN + "man.setEditing_(false)"); nap(2); first(); is("after edit mode", A + "Preferences", "1 alert|-");
-const t = js("rigStats()"); for (let i = 0; i < 3; i++) { second(); turn(P[0]); } first(); say("hooks: " + t + "; after turning six pages: " + js("rigStats()"));
+const t = js("rigStats()+'; own '+rigOwn.ms+' ms, worst '+rigOwn.worst+' ms'"); for (let i = 0; i < 3; i++) { second(); turn(P[0]); } first(); say("hooks: " + t + "; after turning six pages: " + js("rigStats()+'; own '+rigOwn.ms+' ms, worst '+rigOwn.worst+' ms'"));
 
 pref("dock", true); nap(1); shot("30-dock-words"); is("words in the dock", A + "MobileSMS", "3 texts|-"); pref("dock", false); nap(1); is("dock badge back", A + "MobileSMS", "|red"); still("no icon moved by the dock setting");
 pref("style", "Coloured text"); nap(1); shot("32-coloured"); pref("style", "Plain text"); nap(1); shot("33-plain"); pref("style", "Pill");
@@ -52,7 +54,7 @@ sim(["ui", U, "appearance", "light"]); nap(3);
 // folders and edit mode, with the tweak and then without it: a stall must not come from the tweak
 const folder = "const v=views('SBIconView').find(v=>v.icon()&&v.icon().isFolderIcon()&&/Root/.test(String(v.location())));";
 function folders(tag) {
-  const T = Date.now(), lap = n => say("  " + tag + " " + n + ": " + ((Date.now() - T) / 1000).toFixed(1) + "s, " + js("rigStats()"));
+  const T = Date.now(), lap = n => say("  " + tag + " " + n + ": " + ((Date.now() - T) / 1000).toFixed(1) + "s, " + js("rigStats()+'; own '+rigOwn.ms+' ms, worst '+rigOwn.worst+' ms'"));
   first(); second(); lap("second page"); say("  badge inside: " + js(folder + "const id=String(v.icon().folder().lists()[0].icons()[0].uniqueIdentifier()); cls('SBApplicationController').sharedInstance().applicationWithBundleIdentifier_(id).setBadgeValue_(2); id+' folder badge '+v.icon().badgeNumberOrString()")); nap(1);
   js(folder + "v.icon().setOverrideBadgeNumberOrString_(2)"); nap(1); say("  under the folder: " + js(folder + "const o=v.labelView().viewWithTag_(741002); const t=o&&!o.isHidden()?o.text():'its name'; t")); shot("60-" + tag + "-folder");
   js(MAN + folder + "man.iconTapped_(v); 'asked'"); lap("open"); nap(4); shot("61-" + tag + "-folder-open"); lap("opened");
@@ -60,7 +62,7 @@ function folders(tag) {
   js(MAN + "man.setEditing_(true); 'asked'"); nap(3); lap("edit mode in the folder"); shot("62-" + tag + "-folder-edit"); js(MAN + "man.setEditing_(false); 'asked'"); nap(2); lap("edit mode off"); js(MAN + "man.closeFolderAnimated_withCompletion_(true, null); 'asked'"); nap(3); lap("closed"); first(); lap("first page"); shot("63-" + tag + "-after");
 }
 if (dead > 2) say("no folder test: SpringBoard did not answer"); else folders("with"); is("after the folder", A + "news", "12 notifications|-");
-say("restart without the tweak"); dead = 0; spawnSync("bash", ["-c", ". sim/rig.sh; sb_restart"], { timeout: 150000 }); nap(5); folders("without");
+say("restart without the tweak"); dead = 0; spawnSync("bash", ["-c", ". sim/rig.sh; sb_restart"], { timeout: 150000 }); nap(5); js("globalThis.rigOwn={n:0,ms:0,worst:0}; 0"); folders("without");
 }
 const errors = fs.readFileSync(R + "log.txt", "utf8").split("\n").filter(l => /JS ERROR|CRASH|no colour|does not exist|not supported/.test(l)); check("no errors", !errors.length, errors.length + "");
 say("log:\n  " + fs.readFileSync(R + "log.txt", "utf8").split("\n").filter(l => /ERROR|CRASH|no colour|not exist|SHIM|JS/.test(l)).slice(0, 25).join("\n  ")); say(bad ? bad + " FAILED" : "all passed"); process.exit(bad ? 1 : 0);
