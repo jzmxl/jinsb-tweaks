@@ -46,6 +46,21 @@ final class DockTests: XCTestCase {
         """) }
     func snapped() -> (Bool, String) { let o = offset, p = pitch, k = o / p; return (abs(k - k.rounded()) < 0.02, String(format: "offset %.1f = %.2f icons", o, k)) }
 
+    /// App 19 on its page again, a folder in the dock taken apart
+    func putBack19() {
+            js("""
+            const C=cls('SBIconController').sharedInstance(), I=C.iconManager().iconModel(), R=I.rootFolder(), K=views('SBDockIconListView')[0].model(), P=R.lists()[0], it=I.leafIconForIdentifier_('com.rig.app19');
+            for (const i of K.icons()) if (String(i.uniqueIdentifier()).startsWith('folder')) { const inner=i.folder().lists()[0], n=K.icons().map(x=>String(x.uniqueIdentifier())).indexOf(String(i.uniqueIdentifier())); const both=inner.icons(); K.removeIcon_(i); both.forEach(x=>{inner.removeIcon_(x); if (String(x.uniqueIdentifier())!=='com.rig.app19') K.addIcon_(x);}); }
+            for (const l of [K,...R.lists()]) if (l.directlyContainsIcon_(it)) l.removeIcon_(it); P.addIcon_(it); C.iconManager().setEditing_(false)
+            """); sleep(2)
+    }
+    func drop19(_ k: Int, _ dx: Double) -> String {
+        let c = spot(k), b = order, f = sb.icons["App 19"].firstMatch.frame
+        at(f.midX, f.minY + 34).press(forDuration: 1.3, thenDragTo: at(c.x + dx, c.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(3)
+        let a = order, r = a.count == b.count + 1 ? "put in at \(a.firstIndex { !b.contains($0) } ?? -1)" : a.contains { $0.hasPrefix("folder") } ? "FOLDER" : "nothing"
+        putBack19(); return r
+    }
+
     /// A dock of four, one app dropped at different places: is it put in, does it make a folder, is it refused?
     func test0_Drops() {
         continueAfterFailure = true; home()
@@ -58,12 +73,7 @@ final class DockTests: XCTestCase {
             at(f.midX, f.minY + 34).press(forDuration: 1.3, thenDragTo: at(c.x + dx, y), withVelocity: .slow, thenHoldForDuration: hold); sleep(3)
             let a = order; let what = a.count == b.count + 1 ? "put in at \(a.firstIndex { !b.contains($0) } ?? -1)" : a.contains { $0.hasPrefix("folder") } ? "FOLDER" : "nothing"
             say("drop at icon \(k) \(dx > 0 ? "+" : "")\(dx), held \(hold) s: \(what)"); shot("60-drop-\(k)-\(Int(dx))-\(hold)")
-            // as before
-            js("""
-            const C=cls('SBIconController').sharedInstance(), I=C.iconManager().iconModel(), R=I.rootFolder(), K=views('SBDockIconListView')[0].model(), P=R.lists()[0], it=I.leafIconForIdentifier_('com.rig.app19');
-            for (const i of K.icons()) if (String(i.uniqueIdentifier()).startsWith('folder')) { const inner=i.folder().lists()[0], n=K.icons().map(x=>String(x.uniqueIdentifier())).indexOf(String(i.uniqueIdentifier())); const both=inner.icons(); K.removeIcon_(i); both.forEach(x=>{inner.removeIcon_(x); if (String(x.uniqueIdentifier())!=='com.rig.app19') K.addIcon_(x);}); }
-            for (const l of [K,...R.lists()]) if (l.directlyContainsIcon_(it)) l.removeIcon_(it); P.addIcon_(it); C.iconManager().setEditing_(false)
-            """); sleep(2)
+            putBack19()
         }
         js("rigWatch(null)")
     }
@@ -71,6 +81,10 @@ final class DockTests: XCTestCase {
     func test1_Dock() {
         continueAfterFailure = true
         home(); shot("10-before"); sb.icons["Photos"].firstMatch.press(forDuration: 1.5); sleep(1); home(); home()
+        // Apple's own dock first: three icons, the same drops between the second and the third
+        say("stock dock: " + moveIn([14])); sleep(2); _ = drop19(1, 40)
+        for dx in [36.0, 40, 44, 48, 52, 56, 60] { say("stock dock, drop at +\(dx): " + drop19(1, dx)) }
+        js("const C=cls('SBIconController').sharedInstance(), I=C.iconManager().iconModel(), K=views('SBDockIconListView')[0].model(), i=I.leafIconForIdentifier_('com.rig.app14'); K.removeIcon_(i); I.rootFolder().lists()[1].addIcon_(i); 0"); sleep(2)
         let c0 = js("const L=views('SBDockIconListView')[0]; [0,1].map(i=>L.convertPoint_toView_(L.centerForIconAtIndex_(i), null).join(',')).join(' ')")
         say("start: " + js("rigStart()")); sleep(1)
         let c1 = js(L + "[0,1].map(i=>L.convertPoint_toView_(L.centerForIconAtIndex_(i), null).join(',')).join(' ')")
@@ -82,14 +96,16 @@ final class DockTests: XCTestCase {
         for name in ["Photos", "Reminders", "Wallet", "Settings", "News"] {
             for _ in 0..<2 {
                 let before = count, icon = sb.icons[name].firstMatch; guard icon.exists else { say("no icon " + name); break }
-                let k = Int(before), l = k < 4 ? spot(k - 1) : spot(2), dx = k < 4 ? 85.0 : 56.0; let f = icon.frame
+                let k = Int(before), l = k < 4 ? spot(k - 1) : spot(2), dx = k < 4 ? 85.0 : 38.0; let f = icon.frame
                 at(f.midX, f.minY + 30).press(forDuration: 1.3, thenDragTo: at(l.x + dx, l.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2)
                 if count == before + 1 || !sb.icons[name].firstMatch.exists { break }
             }
             say("dragged \(name): now \(count)  \(order.joined(separator: " "))"); shot("12-by-hand-\(name)"); say("   " + look())
         }
         check("a fifth, sixth and seventh app go in by hand", count == 7, "\(count)"); check("with the normal spacing", abs(pitch - 96) < 1, "\(pitch)"); say("7: " + look())
-        home(); home(); shot("14-by-hand-done"); swipe(-250); check("and the dock scrolls to them", offset > 90, "\(offset)"); shot("15-by-hand-swiped")
+        home(); home()
+        for dx in [36.0, 40, 44, 48, 52, 56, 60] { say("EndlessDock, drop at +\(dx): " + drop19(1, dx)) }
+        shot("14-by-hand-done"); swipe(-250); check("and the dock scrolls to them", offset > 90, "\(offset)"); shot("15-by-hand-swiped")
 
         say("filling: " + moveIn(Array(1...14))); sleep(2); shot("20-twenty")
         check("the dock holds 21 apps", count == 21, "\(count)")
@@ -103,7 +119,7 @@ final class DockTests: XCTestCase {
 
         // rearranging at the far end
         var before = order; let n = before.count, a = spot(n - 1), b = spot(n - 4)
-        at(a.x, a.y).press(forDuration: 1.3, thenDragTo: at(b.x - 47, b.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("25-reordered")
+        at(a.x, a.y).press(forDuration: 1.3, thenDragTo: at(b.x - 36, b.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("25-reordered")
         check("rearranging inside the scrolled dock", order.count == n && order != before && Set(order) == Set(before), order.suffix(5).joined(separator: " ")); home(); home()
         before = order; let o = spot(before.count - 2); at(o.x, o.y).press(forDuration: 1.3, thenDragTo: at(220, 480), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2); shot("26-dragged-out"); say("dragged out: " + look()); sleep(2); say("2 s later: " + look()); shot("26b-dragged-out")
         check("icons keep their distance after dragging one out", abs(pitch - 96) < 1, "\(pitch)")
