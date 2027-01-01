@@ -95,6 +95,7 @@ function ourLabel(host, tag) {
   label.setTag_(tag);
   label.setTextAlignment_(1);
   label.setUserInteractionEnabled_(false);
+  label.setAutoresizingMask_(45);                        // stays in the middle when iOS gives the name another size
   label.layer().setMasksToBounds_(true);
   host.addSubview_(label);
   return label;
@@ -106,6 +107,21 @@ function showContent(holder, show) {                     // the name that iOS dr
     if (!show) whenGone(v, "setHidden:", 0);
   }
 }
+// A page or folder that is just being shown has label views without a size yet: then iOS is asked where the name will be,
+// and it is checked again a moment later.
+function centre(view, host, label, tag) {
+  const icons = view.iconImageSize()[0];
+  let to = [icons / 2, icons + 4 + label.bounds()[3] / 2];
+  if (tag !== DOCK) {
+    let box = host.bounds().slice(2);
+    if (!(box[0] > 1)) { box = view._frameForLabel().slice(2); later.set(String(view.hash()), view); if (later.size === 1) after(0.2, recheck); }
+    if (box[0] > 1) to = [box[0] / 2, box[1] / 2];
+  }
+  const at = label.center();
+  if (Math.abs(at[0] - to[0]) > 0.3 || Math.abs(at[1] - to[1]) > 0.3) label.setCenter_(to);
+}
+const later = new Map();
+function recheck() { const all = [...later.values()]; later.clear(); for (const view of all) dress(view); }
 function write(view, icon, host, tag, words) {
   const label = ourLabel(host, tag), { fill, text } = coloursFor(view, icon), icons = view.iconImageSize()[0];
   let font = view.displayedLabelFont();
@@ -123,8 +139,7 @@ function write(view, icon, host, tag, words) {
   label.setShadowColor_(fill ? null : cls("UIColor").colorWithWhite_alpha_(light(text) > 0.3 ? 0 : 1, 0.45));
   label.setShadowOffset_([0, 0.5]);
   label.setBounds_([0, 0, Math.min(Math.ceil(size[0]), room) + pad, h]);
-  const box = host.bounds();
-  label.setCenter_(tag === DOCK ? [icons / 2, icons + 4 + h / 2] : [box[2] / 2, box[3] / 2]);
+  centre(view, host, label, tag);
   label.layer().setCornerRadius_(fill ? h / 2 : 0);
   if (label.isHidden()) label.setHidden_(false);
   whenGone(label, "setHidden:", 1);
@@ -148,7 +163,7 @@ function dress(view, all) {
     const shown = words !== null && !!host, still = quiet && !shown && HOME.test(place);      // still: no name either
     const sign = shown ? [edition, tag, words, icon.uniqueIdentifier(), pref("style") === "Pill" ? "" : view.legibilitySettings().style()].join("|") : "";
     const now = shown && before && before.sign === sign ? host.viewWithTag_(tag) : null;
-    if (shown && !(now && !now.isHidden())) write(view, icon, host, tag, words);
+    if (shown) { if (now && !now.isHidden()) centre(view, host, now, tag); else write(view, icon, host, tag, words); }
     if (holder) { if (!shown) hideOurs(holder, TAG); showContent(holder, !shown && !still); }
     if (!(shown && dock) && (all || before)) hideOurs(view, DOCK);
 

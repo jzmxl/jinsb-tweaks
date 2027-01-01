@@ -8,7 +8,7 @@ permissions:
 concurrency: { group: badgewords, cancel-in-progress: true }
 jobs:
   sim:
-    strategy: { fail-fast: false, matrix: { mac: [xcode-27], part: [main, folders] } }
+    strategy: { fail-fast: false, matrix: { mac: [xcode-27], part: [main, main2, folders] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:

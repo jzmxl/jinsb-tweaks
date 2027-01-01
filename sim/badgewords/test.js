@@ -9,25 +9,26 @@ function js(code) { if (dead > 2) return "SKIPPED"; fs.rmSync(R + "out.txt", { f
 const say = (...a) => console.log(...a), check = (n, ok, d = "") => { if (!ok) bad++; say((ok ? "ok    " : "FAIL  ") + n + (d ? "   [" + d + "]" : "") + "  " + clock()); };
 const ALL = "const all=views('SBIconView').filter(v=>/Root|Dock/.test(String(v.location())));", A = "com.apple.";
 // our words, "=" for the name iOS drew, "" for nothing | is the red badge there
-const under = id => js(ALL + `const v=all.find(v=>String(v.icon().uniqueIdentifier())==='${id}'); if(!v) 'no view'; else { const h=v.labelView(), o=h?h.viewWithTag_(741002):v.viewWithTag_(741003), r=v.accessoryView(); (o&&!o.isHidden() ? o.text() : h&&h.subviews().some(s=>s.tag()!==741002&&!s.isHidden()) ? '=' : '')+'|'+(r&&!r.isHidden() ? 'red' : '-'); }`);
+const under = id => js(ALL + `const v=all.find(v=>String(v.icon().uniqueIdentifier())==='${id}'); if(!v) 'no view'; else { const h=v.labelView(), o=h?h.viewWithTag_(741002):v.viewWithTag_(741003), r=v.accessoryView(); (o&&!o.isHidden() ? o.text()+(c=>Math.abs(c[0]-34)>1.5||c[1]<77||c[1]>85?' AT '+c.map(Math.round):'')(o.superview().convertPoint_toView_(o.center(),v)) : h&&h.subviews().some(s=>s.tag()!==741002&&!s.isHidden()) ? '=' : '')+'|'+(r&&!r.isHidden() ? 'red' : '-'); }`);
 const is = (name, id, want) => { const got = under(id); check(name, got === want, got); };
 const MAN = "const man=cls('SBIconController').sharedInstance().iconManager();";
 const badge = (id, n) => js(MAN + `man.iconModel().leafIconForIdentifier_('${id}').setOverrideBadgeNumberOrString_(${n})`);
 const real = (id, n) => js(`cls('SBApplicationController').sharedInstance().applicationWithBundleIdentifier_('${id}').setBadgeValue_(${n}); 'set'`);
 const places = () => js(ALL + "all.map(v=>v.icon().uniqueIdentifier()+v.frame().map(Math.round)).join(';')");
 const pref = (k, v) => js(`rigPref('${k}', ${JSON.stringify(v)})`), home = () => { const e = sim(["launch", U, "com.apple.springboard"]); if (e) say(e); nap(2); };
-let P = [100, 101];
+let P = [101, 102];
 const turn = i => { js(MAN + `man.rootFolderController().setCurrentPageIndex_animated_(${i}, false)`); nap(1.5); }, sees = id => under(id) !== "no view";
-const first = () => { home(); if (!sees(A + "mobilecal")) { home(); if (!sees(A + "mobilecal")) turn(P[0]); } }, second = () => turn(P[1]);
+const first = (fromApp) => { if (fromApp) home(); turn(P[0]); }, second = () => turn(P[1]);
 
-js(MAN + "man.setEditing_(false)"); P[1] = 102; first(); say("first page shown: " + sees(A + "mobilecal"));
+js(MAN + "man.setEditing_(false)"); first(); say("first page shown: " + sees(A + "mobilecal"));
 for (const [id, n] of [["mobilecal", 2], ["Preferences", 1], ["reminders", 5], ["news", 12], ["Health", 1], ["DocumentsApp", 128], ["MobileSMS", 3], ["Maps", 4]]) badge(A + id, n);
 say("badge set the way apps do: " + real(A + "Passbook", 6)); nap(1); shot("10-before"); const p0 = places();
 say("start: " + js("rigStart()")); nap(1); shot("11-pills"); check("no icon moved", p0 === places() && p0.length > 200);
 is("Calendar", A + "mobilecal", "2 events|-"); is("an app without a badge keeps its name", A + "mobileslideshow", "=|-"); is("the dock keeps its badge", A + "MobileSMS", "|red"); is("badge set the way apps do", A + "Passbook", "6 notifications|-");
-if (process.argv[2] !== "folders") {
+if (!/folders/.test(process.argv[2])) {
 second(); is("second page", A + "reminders", "5 reminders|-"); is("long words", A + "DocumentsApp", "128 notifications|-"); shot("12-page-2");
 first();
+say("time for a colour: " + js("const i=views('SBIconView').map(v=>v.icon()).filter(i=>i&&i.isApplicationIcon()); const T=(n,f)=>{const a=Date.now(); let r; try{r=f()}catch(e){r=null; n+=' '+e} return [n+' '+(Date.now()-a)+'ms',r]}; i.slice(0,3).map(x=>{const a=T('60@2',()=>x.iconImageWithInfo_([60,60,2,13])), b=T('again',()=>x.iconImageWithInfo_([60,60,2,13])), c=T('68@3',()=>x.iconImageWithInfo_([68,68,3,17.68])), d=T('average',()=>a[1].pui_averageColor()), e=T('average again',()=>a[1].pui_averageColor()); return [a,b,c,d,e].map(y=>y[0]).join(', ')}).join(' | ')"));
 say("colours:\n  " + js(ALL + "all.filter(v=>v.labelView()&&v.labelView().viewWithTag_(741002)).map(v=>v.icon().displayName()+' '+v.labelView().viewWithTag_(741002).backgroundColor()+' '+v.labelView().viewWithTag_(741002).frame().map(x=>Math.round(x*10)/10)).join('\\n  ')"));
 
 real(A + "Passbook", 7); nap(1); is("a badge counts up", A + "Passbook", "7 notifications|-"); real(A + "Passbook", 0); nap(1); is("read: the name is back", A + "Passbook", "=|-"); real(A + "Passbook", 1); nap(1); is("a first badge", A + "Passbook", "1 notification|-");
@@ -42,7 +43,7 @@ pref("colour", "Match the icon"); pref("own", ""); pref("capital", false); nap(1
 js("rigSwitch(false)"); nap(1); shot("40-off"); is("switched off: name and red badge", A + "news", "=|red"); second(); is("switched off on the other page too", A + "reminders", "=|red"); shot("41-off-page-2"); js("rigSwitch(true)"); nap(1); is("on again", A + "reminders", "5 reminders|-"); first(); is("on again on the first page", A + "news", "12 notifications|-");
 js("rigDie()"); nap(1); shot("42-jinsb-closed"); is("jinsb closed: name and red badge", A + "news", "=|red"); second(); is("jinsb closed, other page", A + "reminders", "=|red"); first(); check("every icon where it was", p0 === places());
 say("start again: " + js("rigStart()")); nap(1); is("jinsb opened again", A + "news", "12 notifications|-");
-sim(["launch", U, A + "Preferences"]); nap(4); shot("50-app-open"); first(); is("back from an app", A + "Preferences", "1 alert|-"); shot("51-back");
+sim(["launch", U, A + "Preferences"]); nap(4); shot("50-app-open"); first(true); is("back from an app", A + "Preferences", "1 alert|-"); shot("51-back");
 say(sim(["ui", U, "appearance", "dark"])); nap(5); shot("52-dark"); is("dark mode", A + "news", "12 notifications|-");
 } else {
 sim(["ui", U, "appearance", "light"]); nap(3);
@@ -52,9 +53,9 @@ const folder = "const v=views('SBIconView').find(v=>v.icon()&&v.icon().isFolderI
 function folders(tag) {
   const T = Date.now(), lap = n => say("  " + tag + " " + n + ": " + ((Date.now() - T) / 1000).toFixed(1) + "s, " + js("rigStats()"));
   first(); second(); lap("second page"); say("  badge inside: " + js(folder + "const id=String(v.icon().folder().lists()[0].icons()[0].uniqueIdentifier()); cls('SBApplicationController').sharedInstance().applicationWithBundleIdentifier_(id).setBadgeValue_(2); id+' folder badge '+v.icon().badgeNumberOrString()")); nap(1);
-  say("  under the folder: " + js(folder + "const o=v.labelView().viewWithTag_(741002); o&&!o.isHidden()?o.text():'its name'")); shot("60-" + tag + "-folder");
+  js(folder + "v.icon().setOverrideBadgeNumberOrString_(2)"); nap(1); say("  under the folder: " + js(folder + "const o=v.labelView().viewWithTag_(741002); o&&!o.isHidden()?o.text():'its name'")); shot("60-" + tag + "-folder");
   js(MAN + folder + "man.iconTapped_(v); 'asked'"); lap("open"); nap(4); shot("61-" + tag + "-folder-open"); lap("opened");
-  say("  inside: " + js("views('SBIconView').filter(v=>/Folder/.test(String(v.location()))).map(v=>{const h=v.labelView(),o=h&&h.viewWithTag_(741002); return v.icon().displayName()+'='+(o&&!o.isHidden()?o.text():'name')}).join(', ')"));
+  say("  inside: " + js("const mid=(v,o)=>{const c=o.superview().convertPoint_toView_(o.center(),v); return ' at '+c.map(Math.round)}; views('SBIconView').filter(v=>/Folder/.test(String(v.location()))).map(v=>{const h=v.labelView(),o=h&&h.viewWithTag_(741002); return v.icon().displayName()+'='+(o&&!o.isHidden()?o.text()+mid(v,o):'name')}).join(', ')"));
   js(MAN + "man.setEditing_(true); 'asked'"); nap(3); lap("edit mode in the folder"); shot("62-" + tag + "-folder-edit"); js(MAN + "man.setEditing_(false); 'asked'"); nap(2); lap("edit mode off"); js(MAN + "man.closeFolderAnimated_withCompletion_(true, null); 'asked'"); nap(3); lap("closed"); first(); lap("first page"); shot("63-" + tag + "-after");
 }
 if (dead > 2) say("no folder test: SpringBoard did not answer"); else folders("with"); is("after the folder", A + "news", "12 notifications|-");
