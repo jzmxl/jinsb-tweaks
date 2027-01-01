@@ -10,7 +10,7 @@ jobs:
   sim:
     strategy: { fail-fast: false, matrix: { mac: [xcode-27] } }
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 50
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Build the stand-in
@@ -35,6 +35,7 @@ jobs:
           xcrun simctl spawn $UDID launchctl list | grep -i springboard || true
           sb_restart
       - name: Test
+        timeout-minutes: 15
         run: bash sim/badgewords/run.sh 2>&1 | tee /tmp/sbrig/result.txt; exit ${PIPESTATUS[0]}
       - name: Hand the results over
         if: always()
