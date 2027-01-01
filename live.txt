@@ -1,0 +1,32 @@
+first page shown: true
+badge set the way apps do: set
+simctl io: Error: spawnSync xcrun ETIMEDOUT
+picture 10-before from inside: saved
+start: started
+ok    no icon moved   [12 in place]  324s
+ok    Calendar   [2 events|-]  324s
+ok    an app without a badge keeps its name   [=|-]  324s
+ok    the dock keeps its badge   [|red]  325s
+ok    badge set the way apps do   [6 notifications|-]  325s
+ok    second page   [5 reminders|-]  327s
+ok    long words   [128 notifications|-]  327s
+main colours: Calendar 3ms UIExtendedSRGBColorSpace 0.996078 0.996078 1 1 UIExtendedSRGBColorSpace 0.996078 0.890196 0.898039 1 UIExtendedSRGBColorSpace 0.32549 0.32549 0.32549 1 UIExtendedSRGBColorSpace 0.0784314 0.0784314 0.0784314 1 UIExtendedSRGBColorSpace 0.996078 0.670588 0.678431 1 UIExtendedSRGBColorSpace 0.996078 0.470588 0.478431 1 UIExtendedSRGBColorSpace 0.572549 0.572549 0.572549 1 UIExtendedSRGBColorSpace 0.996078 0.552941 0.564706 1 | Settings 1ms UIExtendedSRGBColorSpace 0.607843 0.607843 0.619608 1 UIExtendedSRGBColorSpace 0.803922 0.807843 0.811765 1 UIExtendedSRGBColorSpace 0.403922 0.403922 0.423529 1 | Health 1ms UIExtendedSRGBColorSpace 0.996078 0.996078 1 1 UIExtendedSRGBColorSpace 1 0.12549 0.501961 1 UIExtendedSRGBColorSpace 1 0.027451 0.341176 1 UIExtendedSRGBColorSpace 0.996078 0.945098 0.988235 1 UIExtendedSRGBColorSpace 1 0.329412 0.65098 1 UIExtendedSRGBColorSpace 1 0.72549 0.862745 1 UIExtendedSRGBColorSpace 1 0.235294 0.596078 1 UIExtendedSRGBColorSpace 0.976471 0.584314 0.666667 1 UIExtendedSRGBColorSpace 0.996078 0.827451 0.913725 1 UIExtendedSRGBColorSpace 0.984314 0.419608 0.568627 1 UIExtendedSRGBColorSpace 0.960784 0.882353 0.898039 1
+colours:
+  Wallet UIExtendedSRGBColorSpace 0.955 0.725361 0.685 1 -23.2,0.8,98,18
+  Maps UIExtendedSRGBColorSpace 0.942442 0.685 0.955 1 -25.3,0.8,98,18
+  News UIExtendedSRGBColorSpace 0.955 0.685 0.738182 1 -25.2,0.8,98,18
+  Calendar UIExtendedSRGBColorSpace 0.955 0.685 0.691506 1 2,0.8,64,18
+  Settings UIExtendedSRGBColorSpace 0.82 0.82 0.82 1 7,0.8,50,18
+  Health UIExtendedSRGBColorSpace 0.955 0.685 0.801233 1 -17.7,0.8,89,18
+  Reminders UIExtendedSRGBColorSpace 0.955 0.7822 0.685 1 -3.3,0.8,84,18
+  Files UIExtendedSRGBColorSpace 0.685 0.757 0.955 1 -27.7,0.8,98,18
+ok    a badge counts up   [7 notifications|-]  334s
+ok    read: the name is back   [=|-]  336s
+ok    a first badge   [1 notification|-]  337s
+edit mode: true
+ok    in edit mode   [1 alert|-]  345s
+ok    after edit mode   [1 alert|-]  350s
+hooks: 198 hook calls, 877.3 ms; own 757 ms, worst 491 ms; after turning six pages: 306 hook calls, 899.6 ms; own 782 ms, worst 491 ms
+ok    words in the dock   [3 texts|-]  367s
+ok    dock badge back   [|red]  369s
+ok    no icon moved by the dock setting   [12 in place]  369s
