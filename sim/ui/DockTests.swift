@@ -82,7 +82,7 @@ final class DockTests: XCTestCase {
         for name in ["Photos", "Reminders", "Wallet", "Settings", "News"] {
             for _ in 0..<2 {
                 let before = count, icon = sb.icons[name].firstMatch; guard icon.exists else { say("no icon " + name); break }
-                let k = Int(before), l = k < 4 ? spot(k - 1) : spot(2), dx = k < 4 ? 45.0 : 56.0; let f = icon.frame
+                let k = Int(before), l = k < 4 ? spot(k - 1) : spot(2), dx = k < 4 ? 85.0 : 56.0; let f = icon.frame
                 at(f.midX, f.minY + 30).press(forDuration: 1.3, thenDragTo: at(l.x + dx, l.y), withVelocity: .slow, thenHoldForDuration: 1.0); sleep(2)
                 if count == before + 1 || !sb.icons[name].firstMatch.exists { break }
             }

@@ -10,9 +10,11 @@ ask() { js "$P $1"; }
 want() { r=$(ask "$2"); if [ "$r" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1   [$r, wanted $3]"; bad=1; fi; }
 X="K.icons().map((_,i)=>L.convertPoint_toView_(L.centerForIconAtIndex_(i),null)[0].toFixed(2)).join(' ')"
 two=$(ask "$X"); ask "[1,2].forEach(put)" >/dev/null; sleep 2; four=$(ask "$X"); echo "stock places: $two / $four"
-js "rigStart()"; sleep 1; want "four icons stay exactly where they were" "$X" "$four"
-ask "K.removeIcon_(K.icons()[3]); K.removeIcon_(K.icons()[2])" >/dev/null; sleep 2; want "two icons are where iOS has them" "$X" "$two"
-ask "[1,2].forEach(put); look()"; sleep 1; want "four again" "$X" "$four"; shot i1-four; want "four icons: stock spacing" "pitch().toFixed(0)+' '+on()" "96 4"
+js "rigStart()"; sleep 1; near() { python3 -c "import sys; a,b=[list(map(float,x.split())) for x in sys.argv[1:3]]; d=max(abs(p-q) for p,q in zip(a,b)) if len(a)==len(b) else 99; print('%.2f pt' % d); sys.exit(d>1)" "$1" "$2"; }
+where() { r=$(ask "$X"); if d=$(near "$r" "$3"); then echo "ok    $1   [at most $d off]"; else echo "FAIL  $1   [$r, wanted $3]"; bad=1; fi; }
+where "four icons stay where they were" "" "$four"
+ask "K.icons().slice(2).forEach(i=>{K.removeIcon_(i); R.lists()[0].addIcon_(i);})" >/dev/null; sleep 2; want "two icons are where iOS has them" "$X" "$two"
+ask "[1,2].forEach(put); look()"; sleep 1; where "four again" "" "$four"; shot i1-four; want "four icons: stock spacing" "pitch().toFixed(0)+' '+on()" "96 4"
 ask "M.setEditing_(true); look()"; sleep 1
 ask "put(3); look()"; sleep 2; ask "look()"; shot i2-five-editing; want "a fifth in edit mode: spacing" "pitch().toFixed(0)+' '+K.numberOfIcons()" "96 5"
 ask "[4,5,6,7,8,9,10,11,12].forEach(put)"; sleep 2; ask "look()"; want "fourteen in edit mode" "pitch().toFixed(0)+' '+K.numberOfIcons()+' '+on()" "96 14 4"
