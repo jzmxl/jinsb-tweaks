@@ -12,7 +12,8 @@ const TAG = 741001;              // marks our scroll view, also one that an earl
 const KEY = "com.jzmxl.endlessdock.icons";      // SpringBoard's settings: what was in the dock
 const stock = {};                // layout configuration -> its own column count
 let on = true, applying = false, waiting = false;
-let wanted = null;               // the list's frame in the scroll view
+let wanted = null, gap = 0;      // the list's frame in the scroll view, and the space between its icons
+let stockSpacing = null;
 let state = null;                // what apply() set last: { count, extra, pitch, shown }
 
 const near = (a, b) => Math.abs(a - b) < 0.5;
@@ -52,7 +53,7 @@ function check(list, left) {
     if (!on || !state || state.count < 2) return;
     const apart = Math.abs(list.centerForIconAtIndex_(1)[0] - list.centerForIconAtIndex_(0)[0]);
     if (Math.abs(apart - state.pitch) < 2) return;
-    log("icons", apart, "apart instead of", state.pitch, "- spacing", list.iconSpacing(), "effective", list.effectiveIconSpacing());
+    log("icons", apart, "apart instead of", state.pitch, "- spacing", list.iconSpacing());
     applying = true;
     try { relayout(list); } finally { applying = false; }
     if (left > 0) check(list, left - 1);
@@ -102,11 +103,13 @@ function apply(dock) {
     const columns = Math.max(count, shown) + spare;
 
     // The stock number of icons keeps the stock places. Any other number shares the glass evenly, so that no
-    // neighbour looks in from the side.
-    let pitch = (frame[2] - insets[1] - insets[3] - icon) / (normal - 1), left = frame[0];
-    if (shown !== normal) { pitch = plate[2] / shown; left = (pitch - icon) / 2 - insets[1]; }
-    const extra = (columns - spare - shown) * pitch;
-    const wide = [left - spare * pitch / 2, frame[1], insets[1] + insets[3] + icon + (columns - 1) * pitch, frame[3]];
+    // neighbour looks in from the side. SpringBoard rounds the gap down to a pixel, so the same is done here.
+    const pixel = v => Math.floor(v * device.scale + 0.001) / device.scale;
+    const space = pixel(shown === normal ? (frame[2] - insets[1] - insets[3] - normal * icon) / (normal - 1) : plate[2] / shown - icon);
+    const pitch = icon + space, extra = (columns - spare - shown) * pitch;
+    const middle = shown === normal ? frame[0] + frame[2] / 2 : plate[2] / 2;
+    const first = middle - (shown * pitch - space) / 2;   // the first icon's left edge in the glass
+    const wide = [first - insets[1] - spare * pitch / 2, frame[1], insets[1] + insets[3] + icon + (columns - 1) * pitch, frame[3]];
 
     if (!same(scroller.frame(), plate)) scroller.setFrame_(plate);
     const size = [plate[2] + extra, plate[3]];
@@ -116,12 +119,16 @@ function apply(dock) {
     scroller.setDecelerationRate_(pref("scroll") === "Free" ? 0.998 : 0.99);
 
     wanted = wide;
+    if (!stockSpacing) stockSpacing = list.iconSpacing();
+    const spacingChanged = !near(list.iconSpacing()[0] * 10, space * 10);
+    gap = space;
+    if (spacingChanged) list.setIconSpacing_([space, stockSpacing[1]]);
     const columnsChanged = config.numberOfPortraitColumns() !== columns;
     if (columnsChanged) config.setNumberOfPortraitColumns_(columns);
     const frameChanged = !same(list.frame(), wide);
     if (frameChanged) list.setFrame_(wide);
-    if (columnsChanged || frameChanged) relayout(list);
-    if (columnsChanged || frameChanged || list.isEditing()) check(list, 3);
+    if (columnsChanged || frameChanged || spacingChanged) relayout(list);
+    if (columnsChanged || frameChanged || spacingChanged || list.isEditing()) check(list, 3);
 
     // An icon was taken out while the dock was at its right end, or the icons moved closer together.
     const at = scroller.contentOffset();
@@ -148,6 +155,7 @@ function restore(dock, list) {
   scroller.superview().insertSubview_aboveSubview_(list, scroller);
   scroller.removeFromSuperview();
   list.setFrame_(dock.dockListViewFrame());
+  if (stockSpacing) list.setIconSpacing_(stockSpacing);
   relayout(list);
   state = null;
   log("stock dock restored");
@@ -204,11 +212,10 @@ function applyAll() { for (const dock of views("SBDockView")) apply(dock); }
 // SpringBoard lays its dock out (start, rotation, another wallpaper ...) and gives the list its stock frame.
 hook("SBDockView", "layoutSubviews", (self, orig) => { orig(); apply(self); });
 
-// It must not be stock even for a moment: with so many columns SpringBoard would work out a tiny spacing and keep it.
-hook("SBDockIconListView", "setFrame:", (self, orig, frame) => {
-  const scroller = on && wanted ? self.superview() : null;
-  orig(scroller && scroller.tag() === TAG ? wanted : frame);
-});
+const ours = list => { const v = on && wanted ? list.superview() : null; return !!v && v.tag() === TAG; };
+hook("SBDockIconListView", "setFrame:", (self, orig, frame) => { orig(ours(self) ? wanted : frame); });
+// It also works out the space between the icons, for that many columns in the stock width: next to nothing.
+hook("SBDockIconListView", "setIconSpacing:", (self, orig, size) => { orig(ours(self) ? [gap, size[1]] : size); });
 
 // An icon came, went or moved. The list view of the dock is asked for a layout then.
 hook("SBDockIconListView", "setIconsNeedLayout", (self, orig) => {

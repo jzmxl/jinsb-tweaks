@@ -18,9 +18,9 @@ ask "swipe(99999)"; sleep 1; shot i3-end-editing; want "the last ones can be rea
 ask "K.removeIcon_(K.icons()[13]); 0"; sleep 2; ask "look()"; shot i4-removed-editing; want "one taken out at the end in edit mode" "pitch().toFixed(0)+' '+K.numberOfIcons()+' '+on()+' '+Math.round(S.contentOffset()[0]/pitch())" "96 13 4 9"
 ask "D.setNeedsLayout(); D.layoutIfNeeded(); 0"; sleep 1; want "the dock lays itself out again in edit mode" "pitch().toFixed(0)+' '+on()" "96 4"
 ask "M.setEditing_(false)"; sleep 2; ask "look()"; shot i5-done; want "after edit mode" "pitch().toFixed(0)+' '+on()" "96 4"
-ask "swipe(2.4*96.2)"; sleep 1; want "a swipe stops on an icon" "(S.contentOffset()[0]/pitch()).toFixed(1)" "2.0"; shot i6-swiped
-js "rigPref('scroll','Full pages')"; ask "swipe(3*96.2)"; sleep 1; want "full pages" "(S.contentOffset()[0]/pitch()).toFixed(1)" "4.0"; js "rigPref('scroll','Snap to icon')"
-js "rigPref('shown',5)"; sleep 1; ask "look()"; want "five shown" "pitch().toFixed(1)+' '+on()" "81.2 5"; shot i7-five-shown
+ask "swipe(2.4*96)"; sleep 1; want "a swipe stops on an icon" "(S.contentOffset()[0]/pitch()).toFixed(1)" "2.0"; shot i6-swiped
+js "rigPref('scroll','Full pages')"; ask "swipe(3*96)"; sleep 1; want "full pages" "(S.contentOffset()[0]/pitch()).toFixed(1)" "4.0"; js "rigPref('scroll','Snap to icon')"
+js "rigPref('shown',5)"; sleep 1; ask "look()"; want "five shown" "pitch().toFixed(1)+' '+on()" "81.0 5"; shot i7-five-shown
 js "rigPref('shown',3)"; sleep 1; want "three shown" "pitch().toFixed(1)+' '+on()" "135.3 3"; js "rigPref('shown',4)"; sleep 1; want "four shown again" "pitch().toFixed(0)+' '+on()" "96 4"
 js "rigSwitch(false)"; sleep 1; want "switched off: stock places" "D.viewWithTag_(741001)+' '+K.numberOfIcons()+' '+pitch().toFixed(0)" "null 13 96"; shot i8-off; js "rigSwitch(true)"; sleep 5; want "on again" "pitch().toFixed(0)+' '+on()" "96 4"
 B=$(ask "K.icons().map(i=>i.uniqueIdentifier()).join(' ')"); sleep 5; sb_restart

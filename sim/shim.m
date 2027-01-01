@@ -57,6 +57,8 @@ static BOOL hook(NSString *cn, NSString *sn, JSValue *fn) {
     else if (*rt == 'v' && na == 3 && *at == 'B') n = imp_implementationWithBlock(^(id x, BOOL b) { if (!gActive) { ((void (*)(id, SEL, BOOL))o)(x, s, b); return; } run_hook(fn, x, @[@(b)], ^{ ((void (*)(id, SEL, BOOL))o)(x, s, b); }, sn); });
     else if (*rt == 'v' && na == 3 && !strncmp(at, "{CGRect", 7)) n = imp_implementationWithBlock(^(id x, CGRect f) { void (*of)(id, SEL, CGRect) = (void *)o; if (!gActive) { of(x, s, f); return; } __block BOOL called = NO;
         run_hook(fn, x, @[@[@(f.origin.x), @(f.origin.y), @(f.size.width), @(f.size.height)]], ^{ JSValue *g = [JSContext currentArguments].firstObject; called = YES; of(x, s, g ? CGRectMake([g[0] toDouble], [g[1] toDouble], [g[2] toDouble], [g[3] toDouble]) : f); }, sn); if (!called) of(x, s, f); });
+    else if (*rt == 'v' && na == 3 && !strncmp(at, "{CGSize", 7)) n = imp_implementationWithBlock(^(id x, CGSize f) { void (*of)(id, SEL, CGSize) = (void *)o; if (!gActive) { of(x, s, f); return; } __block BOOL called = NO;
+        run_hook(fn, x, @[@[@(f.width), @(f.height)]], ^{ JSValue *g = [JSContext currentArguments].firstObject; called = YES; of(x, s, g ? CGSizeMake([g[0] toDouble], [g[1] toDouble]) : f); }, sn); if (!called) of(x, s, f); });
     else { rl_log(@"[SHIM] hook of %@ (%s) is not supported here", sn, ty); return NO; }
     class_replaceMethod(k, s, n, ty); return YES;
 }
