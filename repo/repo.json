@@ -3,6 +3,17 @@
  "description": "Home screen tweaks for jinsb.",
  "packages": [
   {
+   "id": "com.jzmxl.badgewords",
+   "name": "BadgeWords",
+   "version": "1.0",
+   "author": "jzmxl",
+   "description": "Swaps the red badges for words: the name under the icon turns into \"3 emails\".",
+   "section": "Home Screen",
+   "file": "packages/com.jzmxl.badgewords-1.0.json",
+   "sha256": "a0596e4c9c0753dd302cf62dd218f0211e4646225849ee7b3440ecf2d3477144",
+   "icon": "icons/com.jzmxl.badgewords.png"
+  },
+  {
    "id": "com.jzmxl.endlessdock",
    "name": "EndlessDock",
    "version": "1.0",

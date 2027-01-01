@@ -1,0 +1,24 @@
+{
+  "id": "com.jzmxl.badgewords",
+  "name": "BadgeWords",
+  "version": "1.0",
+  "author": "jzmxl",
+  "section": "Home Screen",
+  "description": "Swaps the red badges for words: the name under the icon turns into \"3 emails\".",
+  "prefs": [
+    { "key": "style", "title": "Look", "kind": "choice", "default": "Pill", "options": ["Pill", "Coloured text", "Plain text"] },
+    { "key": "colour", "title": "Colour", "kind": "choice", "default": "Match the icon", "options": ["Match the icon", "Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Purple", "Pink", "White", "Black", "My colour code"] },
+    { "key": "colourCode", "title": "My colour code", "kind": "text", "default": "#FF3B30" },
+    { "key": "textColour", "title": "Text on the pill", "kind": "choice", "default": "Automatic", "options": ["Automatic", "Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Purple", "Pink", "White", "Black", "My text code"] },
+    { "key": "textCode", "title": "My text code", "kind": "text", "default": "#FFFFFF" },
+    { "key": "word", "title": "Usual word", "kind": "text", "default": "notification" },
+    { "key": "own", "title": "Words for single apps", "kind": "text", "default": "" },
+    { "kind": "note", "title": "Like this: Mail = letter; WhatsApp = chat; Shop = {n} new. The plural is made for you. If it comes out wrong, give both: Post = delivery/deliveries." },
+    { "key": "builtin", "title": "Fitting words for common apps", "kind": "switch", "default": true },
+    { "key": "capital", "title": "Capital first letter", "kind": "switch", "default": false },
+    { "key": "badges", "title": "Red badges", "kind": "choice", "default": "Hide where words show", "options": ["Hide where words show", "Hide all", "Keep"] },
+    { "key": "quiet", "title": "Hide names when nothing is new", "kind": "switch", "default": false },
+    { "key": "dock", "title": "Words in the dock", "kind": "switch", "default": false },
+    { "kind": "note", "title": "With this off, apps in the dock keep their red badge." }
+  ]
+}

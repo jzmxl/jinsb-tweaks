@@ -1,0 +1,39 @@
+name: BadgeWords simulator test
+on:
+  push:
+    paths: ["source/tweaks/BadgeWords/**", "sim/badgewords/**", ".github/workflows/badgewords.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: badgewords, cancel-in-progress: true }
+jobs:
+  sim:
+    strategy: { fail-fast: false, matrix: { mac: [xcode-27], part: [main, main2, folders, folders2] } }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the stand-in
+        run: |
+          mkdir -p /tmp/sbrig/shots build && (cp source/tweaks/BadgeWords/tweak.js source/tweaks/BadgeWords/package.json /tmp/sbrig/ || true)
+          git clone -q --depth 1 https://github.com/34306/jinsb /tmp/jinsb
+          sh sim/engine.sh /tmp/jinsb build
+          xcrun --sdk iphonesimulator clang -arch arm64 -mios-simulator-version-min=17.0 -dynamiclib -fobjc-arc -fmodules -w -Ibuild -framework UIKit -framework JavaScriptCore -framework QuartzCore sim/badgewords/shim.m -o /tmp/sbrig/shim.dylib
+          codesign -f -s - /tmp/sbrig/shim.dylib
+      - name: Start an iPhone
+        run: |
+          xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -i "iphone 1[78]"
+          csrutil status || true
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['name'].startswith('iOS ')]; k=lambda x:[int(p) for p in x['version'].split('.')]; r27=[x for x in r if k(x)[0]==27]; print((min(r27,key=k) if r27 else max(r,key=k))['identifier'])")
+          DT=$(xcrun simctl list devicetypes -j | python3 -c "import json,sys; t={x['name']:x['identifier'] for x in json.load(sys.stdin)['devicetypes']}; print(next(t[n] for n in ('iPhone 18 Pro Max','iPhone 17 Pro Max','iPhone 17 Pro') if n in t))")
+          UDID=$(xcrun simctl create rig "$DT" "$RT"); echo "UDID=$UDID" >> $GITHUB_ENV; echo "$DT $RT"
+          xcrun simctl boot $UDID && xcrun simctl bootstatus $UDID
+      - name: Load the stand-in into the Home Screen
+        run: |
+          . sim/rig.sh
+          xcrun simctl spawn $UDID launchctl setenv DYLD_INSERT_LIBRARIES /tmp/sbrig/shim.dylib
+          xcrun simctl spawn $UDID launchctl list | grep -i springboard || true
+          sb_restart
+      - name: Test
+        timeout-minutes: 28
+        run: bash sim/badgewords/run.sh ${{ matrix.part }} 2>&1 | tee /tmp/sbrig/result.txt; exit ${PIPESTATUS[0]}
