@@ -1,0 +1,134 @@
+paging: SBRootFolderController
+  setCurrentPageIndex:animated:  B28@0:8q16B24
+  pageViewControllerForPageIndex:  @24@0:8q16
+  beginPageStateTransitionFromPageState:pageIndex:toPageState:pageIndex:reason:animated:interactive:  @64@0:8q16q24q32q40@48B56B60
+  customViewControllerForPageIndex:  @24@0:8q16
+  didEndTransitionFromState:pageIndex:toState:pageIndex:successfully:  v52@0:8q16q24q32q40B48
+  folderView:currentPageIndexDidChange:  v32@0:8@16q24
+  folderView:currentPageIndexWillChange:  v32@0:8@16q24
+  folderView:willAnimateScrollToPageIndex:  v32@0:8@16q24
+  leadingCustomPageIndexForPageIndex:  Q24@0:8q16
+  leadingCustomViewPageIndex  q16@0:8
+  pageIndexForLeadingCustomPageIndex:  q24@0:8Q16
+  pageIndexForTrailingCustomPageIndex:  q24@0:8Q16
+  performPageStateTransitionToState:pageIndex:reason:animated:completionHandler:  v52@0:8q16q24@32B40@?44
+  trailingCustomPageIndexForPageIndex:  Q24@0:8q16
+  trailingCustomViewPageIndex  q16@0:8
+  willBeginTransitionToState:pageIndex:animated:interactive:  v40@0:8q16q24B32B36
+SBFolderController
+  currentPageIndex  q16@0:8
+  setCurrentPageIndex:  v24@0:8q16
+  _setCloseFolderTimerIfNecessary  v16@0:8
+  _cancelCloseFolderTimer  v16@0:8
+  _closeFolderTimerFired  v16@0:8
+  _isValidPageIndex:  B24@0:8q16
+  setCurrentPageIndex:animated:  B28@0:8q16B24
+  setCurrentPageIndex:animated:completion:  B36@0:8q16B24@?28
+  iconListModelIndexForPageIndex:  Q24@0:8q16
+  pageIndexForIconListModelIndex:  q24@0:8Q16
+  pageViewControllerForPageIndex:  @24@0:8q16
+  _closeFolder  v16@0:8
+  defaultPageIndex  q16@0:8
+  firstIconPageIndex  q16@0:8
+  folderController:canChangeCurrentPageIndexToIndex:  B32@0:8@16q24
+  folderView:canChangeCurrentPageIndexToIndex:  B32@0:8@16q24
+  folderView:currentPageIndexDidChange:  v32@0:8@16q24
+  folderView:currentPageIndexWillChange:  v32@0:8@16q24
+  folderView:willAnimateScrollToPageIndex:  v32@0:8@16q24
+  iconListViewIndexForPageIndex:  Q24@0:8q16
+  lastIconPageIndex  q16@0:8
+  lastNonEmptyIconPageIndex  q16@0:8
+  maximumPageIndex  q16@0:8
+  minimumPageIndex  q16@0:8
+  nearestIconPageIndex  q16@0:8
+  pageIndexForIconListViewIndex:  q24@0:8Q16
+  pageViewControllersForLeadingPageIndex:trailingPageIndex:  @32@0:8q16q24
+  popFolderAnimated:completion:  v28@0:8B16@?20
+  pushFolderIcon:location:animated:completion:  v44@0:8@16@24B32@?36
+  scrollUsingDecelerationAnimationToPageIndex:withCompletionHandler:  v32@0:8q16@?24
+  setCurrentPageIndexToListDirectlyContainingIcon:animated:  v28@0:8@16B24
+  setCurrentPageIndexToListDirectlyContainingIcon:animated:completion:  v36@0:8@16B24@?28
+  shouldOpenFolderIcon:  B24@0:8@16
+  viewControllersForPageIndex:  @24@0:8q16
+SBNestingViewController
+UIViewController
+UIResponder
+SBHIconManager
+  closeFolderAnimated:withCompletion:  v28@0:8B16@?20
+  iconTapped:  v24@0:8@16
+  iconTapped:modifierFlags:  v32@0:8@16q24
+  isAnimatingFolderIconTransitionForIconDragManager:  B24@0:8@16
+  canCloseFolders  B16@0:8
+  _animateFolderIcon:open:location:animated:withCompletion:  v48@0:8@16B24@28B36@?40
+  _closeFolderController:animated:withCompletion:  v36@0:8@16B24@?28
+  addIcons:intoFolderIcon:openFolderOnFinish:completion:  v44@0:8@16@24B32@?36
+  floatingDockViewController:willCloseFolderController:  v32@0:8@16@24
+  floatingDockViewControllerCanCloseFolders:  B24@0:8@16
+  folderIconImageCache  @16@0:8
+  openFolderIcon:location:animated:withCompletion:  v44@0:8@16@24B32@?36
+  replaceFolderIcon:byContainedIcon:animated:  v36@0:8@16@24B32
+
+second page is number 102; first page shown: true
+badge set the way apps do: set
+start: started
+ok    no icon moved
+ok    Calendar   [2 events|-]
+ok    an app without a badge keeps its name   [=|-]
+ok    the dock keeps its badge   [|red]
+ok    badge set the way apps do   [6 notifications|-]
+ok    second page   [5 reminders|-]
+ok    long words   [128 notifications|-]
+folder: null
+under the folder: its name
+open it: NO ANSWER
+colours:
+  
+FAIL  a badge counts up   [no view]
+FAIL  read: the name is back   [no view]
+FAIL  a first badge   [no view]
+edit mode: NO ANSWER
+simctl io: Error: spawnSync xcrun ETIMEDOUT
+picture 22-edit from inside: NO ANSWER
+FAIL  in edit mode   [NO ANSWER]
+simctl launch: Error: spawnSync xcrun ETIMEDOUT
+FAIL  after edit mode   [SKIPPED]
+simctl launch: Error: spawnSync xcrun ETIMEDOUT
+hooks: SKIPPED; after turning six pages: SKIPPED
+simctl io: Error: spawnSync xcrun ETIMEDOUT
+picture 30-dock-words from inside: SKIPPED
+FAIL  words in the dock   [SKIPPED]
+FAIL  dock badge back   [SKIPPED]
+FAIL  no icon moved by the dock setting
+picture 32-coloured from inside: SKIPPED
+picture 33-plain from inside: SKIPPED
+picture 34-quiet from inside: SKIPPED
+FAIL  quiet: no name without news   [SKIPPED]
+FAIL  names back   [SKIPPED]
+picture 35-own-words from inside: SKIPPED
+FAIL  own word   [SKIPPED]
+FAIL  own text   [SKIPPED]
+picture 40-off from inside: SKIPPED
+FAIL  switched off: name and red badge   [SKIPPED]
+FAIL  switched off on the other page too   [SKIPPED]
+picture 41-off-page-2 from inside: SKIPPED
+FAIL  on again   [SKIPPED]
+simctl launch: Error: spawnSync xcrun ETIMEDOUT
+FAIL  on again on the first page   [SKIPPED]
+picture 42-jinsb-closed from inside: SKIPPED
+FAIL  jinsb closed: name and red badge   [SKIPPED]
+FAIL  jinsb closed, other page   [SKIPPED]
+simctl launch: Error: spawnSync xcrun ETIMEDOUT
+FAIL  every icon where it was
+start again: SKIPPED
+FAIL  jinsb opened again   [SKIPPED]
+picture 50-app-open from inside: SKIPPED
+simctl launch: Error: spawnSync xcrun ETIMEDOUT
+FAIL  back from an app   [SKIPPED]
+picture 51-back from inside: SKIPPED
+simctl ui: Error: spawnSync xcrun ETIMEDOUT
+picture 52-dark from inside: SKIPPED
+FAIL  dark mode   [SKIPPED]
+log:
+  398.71 [SHIM] in SpringBoard, pid 2847
+  404.31 [SHIM] ready
+22 FAILED
