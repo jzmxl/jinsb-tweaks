@@ -1,7 +1,7 @@
 // BadgeWords in the real Home Screen of the iOS simulator. What SpringBoard shows is asked through the stand-in.
 const fs = require("fs"), { spawnSync } = require("child_process"), R = "/tmp/sbrig/", U = process.env.UDID; let bad = 0;
 const nap = s => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, s * 1000);
-const sim = (args, env) => { const r = spawnSync("xcrun", ["simctl", ...args], { timeout: 40000, env: { ...process.env, ...env }, encoding: "utf8" }); return r.status === 0 ? "" : "simctl " + args[0] + ": " + (r.error || r.stderr); };
+const sim = (args, env) => { const r = spawnSync("xcrun", ["simctl", ...args], { timeout: 25000, env: { ...process.env, ...env }, encoding: "utf8" }); return r.status === 0 ? "" : "simctl " + args[0] + ": " + (r.error || r.stderr); };
 const shot = n => { const e = sim(["io", U, "screenshot", "--type=png", R + "shots/" + n + ".png"]); if (e) console.log(e); };
 let dead = 0;
 function js(code) { if (dead > 2) return "SKIPPED"; fs.rmSync(R + "out.txt", { force: true }); fs.writeFileSync(R + "cmd.tmp", "{" + code + "}"); fs.renameSync(R + "cmd.tmp", R + "cmd.js"); for (let i = 0; i < 150; i++) { if (fs.existsSync(R + "out.txt")) { dead = 0; return fs.readFileSync(R + "out.txt", "utf8"); } nap(0.1); } dead++; return "NO ANSWER"; }
@@ -21,15 +21,15 @@ const tap = text => js(`let hit=null; for (const l of views('UILabel')) if (Stri
 say("first page: " + page(0));
 say("Badger: " + (sim(["launch", U, "com.rig.badger"], { SIMCTL_CHILD_BADGE: "3" }) || "opened")); nap(4); shot("09-question"); say("Allow: " + tap("Allow")); nap(2); home();
 for (const [id, n] of [["mobilecal", 2], ["Preferences", 1], ["reminders", 5], ["news", 12], ["Health", 1], ["DocumentsApp", 128], ["MobileSMS", 3], ["Maps", 4]]) badge(A + id, n);
-say("badge set the way apps do: " + real("com.rig.app19", 6)); nap(1); page(0); shot("10-before"); const p0 = places();
+say("badge set the way apps do: " + real("com.apple.Fitness", 6)); nap(1); page(0); shot("10-before"); const p0 = places();
 say("start: " + js("rigStart()")); nap(1); shot("11-pills");
 check("no icon moved", p0 === places() && p0.length > 200);
 is("Calendar", A + "mobilecal", "2 events|-"); is("Reminders", A + "reminders", "5 reminders|-"); is("an app without a badge keeps its name", A + "Passbook", "=|-"); is("the dock keeps its badge", A + "MobileSMS", "|red");
-is("badge set the way apps do", "com.rig.app19", "6 notifications|-"); say("Badger's own badge: " + under("com.rig.badger"));
+is("badge set the way apps do", "com.apple.Fitness", "6 notifications|-"); say("Badger's own badge: " + under("com.rig.badger"));
 say("colours:\n  " + js(ALL + "all.filter(v=>v.labelView()&&v.labelView().viewWithTag_(741002)).map(v=>v.icon().displayName()+' '+v.labelView().viewWithTag_(741002).backgroundColor()+' '+v.labelView().viewWithTag_(741002).frame().map(x=>Math.round(x*10)/10)).join('\\n  ')"));
 say("other page: " + page(1)); shot("12-page-2"); page(2); shot("13-page-3"); page(0);
 
-real("com.rig.app19", 7); nap(1); is("a badge counts up", "com.rig.app19", "7 notifications|-"); real("com.rig.app19", 0); nap(1); is("read: the name is back", "com.rig.app19", "=|-"); real("com.rig.app19", 1); nap(1); is("a first badge", "com.rig.app19", "1 notification|-");
+real("com.apple.Fitness", 7); nap(1); is("a badge counts up", "com.apple.Fitness", "7 notifications|-"); real("com.apple.Fitness", 0); nap(1); is("read: the name is back", "com.apple.Fitness", "=|-"); real("com.apple.Fitness", 1); nap(1); is("a first badge", "com.apple.Fitness", "1 notification|-");
 sim(["launch", U, A + "Preferences"]); nap(3); shot("20-app-open"); home(); is("back from an app", A + "Preferences", "1 alert|-"); shot("21-back");
 say("edit mode: " + js(MAN + "man.setEditing_(true); man.isEditing()")); nap(2); shot("22-edit"); is("in edit mode", A + "reminders", "5 reminders|-"); js(MAN + "man.setEditing_(false)"); nap(2); is("after edit mode", A + "reminders", "5 reminders|-");
 say("folder: " + js(MAN + "const f=views('SBIconView').map(v=>v.icon()).find(i=>i&&i.isFolderIcon()&&String(i.displayName())==='Utilities'); f.folder().lists()[0].icons()[0].setOverrideBadgeNumberOrString_(2); String(f.badgeNumberOrString())")); nap(1);
