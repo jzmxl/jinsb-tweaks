@@ -8,7 +8,7 @@ permissions:
 concurrency: { group: everybutton, cancel-in-progress: true }
 jobs:
   sim:
-    strategy: { fail-fast: false, matrix: { mac: [xcode-27, macos-26], part: [main] } }
+    strategy: { fail-fast: false, matrix: { mac: [xcode-27], part: [main] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:

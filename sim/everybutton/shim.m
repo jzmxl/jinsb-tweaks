@@ -37,6 +37,15 @@ static void fail(JSContext *c, NSString *format, ...) {
 @end
 @implementation JSBox
 @end
+// Since 2.7.0 the engine notes each call for the case that the phone crashes; here nothing is noted.
+typedef struct { int unused; } last_call;
+static uint64_t g_inj_sbpid;
+static last_call last_call_begin(const char *who, const char *what, int pid) { return (last_call){ 0 }; }
+static void last_call_end(last_call *outer) { }
+static BOOL last_call_ended(void) { return NO; }
+static BOOL inj_target_alive(void) { return YES; }
+static NSString *inj_target_bundle(void) { return nil; }
+static NSNotificationName const LastCallEnded = @"LastCallEnded";
 #include "engine_values.inc"
 #include "engine_prelude.inc"
 
