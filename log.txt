@@ -1,0 +1,27 @@
+395.57 [SHIM] in SpringBoard, pid 2764
+401.62 [SHIM] ready
+438.68 [JS] Every Button 1.0 on iPhone19,3 27.0: 15 hooks in place
+442.60 [RIG] SBCaptureHardwareButton: none here, an empty one
+443.06 [JS] cameraPress -> Do Nothing 
+445.51 [JS] cameraDouble -> Do Nothing 
+447.54 [JS] cameraTriple -> Do Nothing 
+450.02 [JS] cameraHold -> Do Nothing 
+451.79 [RIG] SBActionHardwareButton: SpringBoard's own
+452.23 [JS] actionPress -> Do Nothing 
+454.59 [JS] actionDouble -> Do Nothing 
+456.63 [JS] actionTriple -> Do Nothing 
+459.12 [JS] actionHold -> Do Nothing 
+460.93 [RIG] SBLockHardwareButton: SpringBoard's own
+461.31 [JS] lockPress -> Do Nothing 
+463.85 [JS] lockDouble -> Do Nothing 
+466.30 [JS] lockTriple -> Do Nothing 
+468.47 [JS] lockHold -> Do Nothing 
+470.37 [RIG] SBCombinationHardwareButtonActions: none here, an empty one
+470.39 [JS] lockVolumeUp -> Do Nothing 
+472.64 [RIG] SBVolumeHardwareButton: SpringBoard's own
+479.80 [JS] volumeUp -> Do Nothing 
+480.37 [JS] volumeUpHold -> Do Nothing 
+481.38 [JS] volumeDown -> Do Nothing 
+483.85 [JS] volumeDownHold -> Do Nothing 
+485.91 [JS] volumeUpDown -> Do Nothing 
+488.31 [JS] volumeDownUp -> Do Nothing 

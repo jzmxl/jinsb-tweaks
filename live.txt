@@ -1,0 +1,50 @@
+device: iPhone19,3 27.0
+ok    hook SBVolumeHardwareButton volumeIncreasePress:   [v24@0:8@16]  0s
+ok    hook SBVolumeHardwareButton volumeDecreasePress:   [v24@0:8@16]  1s
+ok    hook SBLockHardwareButton buttonDown:   [v24@0:8@16]  1s
+ok    hook SBLockHardwareButton singlePress:   [v24@0:8@16]  1s
+ok    hook SBLockHardwareButton doublePress:   [v24@0:8@16]  1s
+ok    hook SBLockHardwareButton triplePress:   [v24@0:8@16]  2s
+ok    hook SBLockHardwareButton longPress:   [v24@0:8@16]  2s
+ok    hook SBCombinationHardwareButtonActions performTakeScreenshotAction   [v16@0:8]  2s
+ok    hook SBActionHardwareButton performActionsForButtonDown:   [v24@0:8@16]  2s
+ok    hook SBActionHardwareButton performActionsForButtonLongPress:   [v24@0:8@16]  2s
+ok    hook SBActionHardwareButton performActionsForButtonUp:   [v24@0:8@16]  3s
+ok    hook SBSystemActionPreviewCoordinator showPreviewForAction:withContext:   [@32@0:8@16@24]  3s
+ok    hook SBSystemActionControl systemActionCoachingController:canPresentCoachingForAction:   [B32@0:8@16@24]  3s
+ok    hook SBCaptureHardwareButton _captureButtonGestureRecognizerAction:   [v24@0:8@16]  4s
+ok    hook SpringBoard frontDisplayDidChange:   [v24@0:8@16]  4s
+iOS has 86 of the 89 methods the tweak can use; not in the simulator:
+  SpringBoard _accessibilityFrontMostApplication: no method
+  _PMLowPowerMode sharedInstance: no class
+  _PMLowPowerMode setPowerMode:fromSource:: no class
+ok    Action button field _inhibitActions  23s
+ok    Action button field _buttonActiveAssertion  24s
+ok    Action button field _systemActionPreviewingAssertion  24s
+ok    Action button field _systemActionPerformedInteractionAssertion  24s
+ok    Camera Control field _clickCountToActivateApp  24s
+ok    ringer field _ringerMuted  25s
+ok    the tweak starts   [started]  28s
+ok    all 15 hooks are in place   [438.68 [JS] Every Button 1.0 on iPhone19,3 27.0: 15 hooks in place]  29s
+ok    only cameraPress   [cameraPress]  34s
+ok    only cameraDouble   [cameraDouble]  36s
+ok    only cameraTriple   [cameraTriple]  39s
+ok    only cameraHold   [cameraHold]  41s
+ok    only actionPress   [actionPress]  43s
+ok    only actionDouble   [actionDouble]  46s
+ok    only actionTriple   [actionTriple]  48s
+ok    only actionHold   [actionHold]  50s
+ok    only lockPress   [lockPress]  53s
+ok    only lockDouble   [lockDouble]  55s
+ok    only lockTriple   [lockTriple]  57s
+ok    only lockHold   [lockHold]  60s
+ok    only lockVolumeUp   [lockVolumeUp]  62s
+FAIL  only volumeUp  64s
+FAIL  only volumeUpHold   [volumeUp,volumeUpHold]  70s
+ok    only volumeDown   [volumeDown]  73s
+ok    only volumeDownHold   [volumeDownHold]  75s
+ok    only volumeUpDown   [volumeUpDown]  77s
+ok    only volumeDownUp   [volumeDownUp]  80s
+ok    iOS got no part of a camera or volume press  86s
+FAIL  nothing assigned, all to iOS: cameraDouble   [NO ANSWER]  495s
+ok    nothing assigned, all to iOS: volumeUp   [NO ANSWER]  948s
