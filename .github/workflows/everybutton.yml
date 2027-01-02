@@ -8,7 +8,7 @@ permissions:
 concurrency: { group: everybutton, cancel-in-progress: true }
 jobs:
   sim:
-    strategy: { fail-fast: false, matrix: { mac: [xcode-27], part: [main, main2] } }
+    strategy: { fail-fast: false, matrix: { mac: [xcode-27, macos-26], part: [main] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
@@ -36,4 +36,4 @@ jobs:
           sb_restart
       - name: Test
         timeout-minutes: 28
-        run: bash sim/everybutton/run.sh ${{ matrix.part }} 2>&1 | tee /tmp/sbrig/result.txt; exit ${PIPESTATUS[0]}
+        run: bash sim/everybutton/run.sh ${{ matrix.mac }} 2>&1 | tee /tmp/sbrig/result.txt; exit ${PIPESTATUS[0]}
