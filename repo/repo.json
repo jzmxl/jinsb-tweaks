@@ -24,6 +24,17 @@
    "file": "packages/com.jzmxl.endlessdock-1.0.json",
    "sha256": "71bbbf17c400a60be24b2905adbbcd8de7ad23414827d3f9e274d5112c338fea",
    "icon": "icons/com.jzmxl.endlessdock.png"
+  },
+  {
+   "id": "com.jzmxl.everybutton",
+   "name": "Every Button",
+   "version": "1.0",
+   "author": "jzmxl, Jond_ie",
+   "description": "Camera, Action, lock and volume buttons: presses, holds and combinations each open an app, run a Shortcut or do one of 37 other things.",
+   "section": "Buttons",
+   "file": "packages/com.jzmxl.everybutton-1.0.json",
+   "sha256": "aa9c08508a8fdb786bed82c88019567b10b085d7fd4d9a6dd9133f9b2df484cb",
+   "icon": "icons/com.jzmxl.everybutton.png"
   }
  ],
  "icon": "icon.png"
