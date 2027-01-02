@@ -144,6 +144,7 @@ static void make_context(void) {
     [c evaluateScript:kPrelude]; report(@"prelude");
 }
 static void poll(void) {
+    static double last; double t = CACurrentMediaTime(); if (last && t - last > 2) rl_log(@"[SHIM] SpringBoard stood still for %.1f s", t - last); last = t;
     NSString *p = DIR_ "cmd.js", *s = [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil];
     if (s.length) { [NSFileManager.defaultManager removeItemAtPath:p error:nil];
         @autoreleasepool { NSString *r; @try { JSValue *v = [gC evaluateScript:s]; r = gC.exception ? [NSString stringWithFormat:@"ERROR %@", gC.exception] : [v isUndefined] ? @"undefined" : v.toString; gC.exception = nil; } @catch (id e) { r = [NSString stringWithFormat:@"EXCEPTION %@", e]; }
